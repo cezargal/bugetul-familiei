@@ -156,50 +156,59 @@ html=html.replace('</body>',unifiedExpensesNav+'</body>');
 const bcrEditPatch = `
 <script id="all-recurring-bills-edit">
 (()=>{
- const css=document.createElement('style');css.textContent='.bill-edit-inline{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}.bill-edit-inline input{width:105px;max-width:100%;padding:6px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--text)}.bill-edit-btn{margin-left:6px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:650}';document.head.appendChild(css);
- function attach(){
-  const panel=document.getElementById('panel-bills');if(!panel)return;
-  panel.querySelectorAll('#bill2027Card').forEach(el=>el.remove());
-  const list=Array.isArray(window.bills)?window.bills:(typeof bills!=='undefined'?bills:[]);
-  const rows=panel.querySelectorAll('.cols .card table tbody tr');
-  const used=new Set();
-  rows.forEach(tr=>{
-   if(tr.querySelector('.bill-edit-btn')||tr.querySelector('td.empty'))return;
-   const cells=[...tr.querySelectorAll('td')];if(cells.length<4)return;
-   const nameCell=cells[1]||cells[0],name=(nameCell?.innerText||'').trim();
-   if(!name)return;
-   const matches=list.filter(b=>!used.has(b.id)&&String(b.name||'').trim().toLocaleLowerCase()===name.toLocaleLowerCase());
-   const bill=matches[0]||list.find(b=>!used.has(b.id)&&name.toLocaleLowerCase().includes(String(b.name||'').trim().toLocaleLowerCase()));
-   if(!bill)return;
-   used.add(bill.id);
-   const actionCell=cells[cells.length-1];if(!actionCell)return;
-   const btn=document.createElement('button');btn.type='button';btn.className='bill-edit-btn';btn.textContent='Modifică';
-   btn.addEventListener('click',()=>{
-    if(tr.querySelector('.bill-edit-inline'))return;
-    const editor=document.createElement('div');editor.className='bill-edit-inline';
-    const amount=document.createElement('input');amount.type='number';amount.min='0.01';amount.step='0.01';amount.value=Number(bill.amount||0).toFixed(2);amount.setAttribute('aria-label','Sumă lei');
-    const day=document.createElement('input');day.type='number';day.min='1';day.max='31';day.step='1';day.value=String(bill.due_day||15);day.setAttribute('aria-label','Ziua scadenței');
-    const save=document.createElement('button');save.type='button';save.textContent='Salvează';
-    const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Anulează';
-    save.addEventListener('click',async()=>{
-     const value=Number(amount.value),due=Number(day.value);
-     if(!Number.isFinite(value)||value<=0||!Number.isInteger(due)||due<1||due>31){msg('Verifică suma și ziua scadenței (1–31).',true);return;}
-     save.disabled=true;save.textContent='Salvez…';
-     const {error}=await db.from('recurring_bills').update({amount:value,due_day:due}).eq('id',bill.id);
-     if(error){msg('Nu am putut salva modificarea: '+error.message,true);save.disabled=false;save.textContent='Salvează';return;}
-     msg('Plata a fost modificată.');await refresh();
+ const css=document.createElement('style');css.textContent='.bill-edit-inline{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}.bill-edit-inline input{width:105px;max-width:100%;padding:6px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--text)}.bill-edit-btn{display:inline-flex!important;align-items:center;justify-content:center;margin:3px 4px 3px 0;padding:7px 10px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;font-weight:650;white-space:nowrap}';document.head.appendChild(css);
+ let busy=false;
+ async function attach(){
+  const panel=document.getElementById('panel-bills');if(!panel||busy)return;busy=true;
+  try{
+   const client=window.__budgetDb||window.db;if(!client)return;
+   const {data,error}=await client.from('recurring_bills').select('id,name,amount,due_day,category_id');
+   if(error){console.warn('Nu pot încărca plățile recurente pentru editare',error);return;}
+   const bills=data||[];
+   const table=panel.querySelector('.cols>.card table');if(!table)return;
+   const rows=table.querySelectorAll('tbody tr');const used=new Set();
+   rows.forEach(tr=>{
+    if(tr.querySelector('.bill-edit-btn'))return;
+    const cells=[...tr.querySelectorAll('td')];if(cells.length<6)return;
+    const name=(cells[1]?.innerText||'').trim();
+    const category=(cells[0]?.innerText||'').trim();
+    const amountText=(cells[3]?.innerText||'').replace(/[^0-9,.-]/g,'').replace(/\./g,'').replace(',','.');
+    const amount=Number(amountText);
+    if(!name||!Number.isFinite(amount))return;
+    const categoryMap={'Rate și credite':'e881987e-2f8a-4a05-a121-954c20bb8948'};
+    const candidates=bills.filter(b=>!used.has(b.id)&&String(b.name||'').trim().toLocaleLowerCase()===name.toLocaleLowerCase());
+    const bill=candidates.find(b=>Math.abs(Number(b.amount||0)-amount)<0.01)||candidates[0];
+    if(!bill)return;
+    used.add(bill.id);
+    const actionCell=cells[cells.length-1];if(!actionCell)return;
+    const btn=document.createElement('button');btn.type='button';btn.className='bill-edit-btn';btn.textContent='Modifică';
+    btn.addEventListener('click',()=>{
+     if(tr.querySelector('.bill-edit-inline'))return;
+     const editor=document.createElement('div');editor.className='bill-edit-inline';
+     const amountInput=document.createElement('input');amountInput.type='number';amountInput.min='0.01';amountInput.step='0.01';amountInput.value=Number(bill.amount||0).toFixed(2);amountInput.setAttribute('aria-label','Sumă lei');
+     const dayInput=document.createElement('input');dayInput.type='number';dayInput.min='1';dayInput.max='31';dayInput.step='1';dayInput.value=String(bill.due_day||15);dayInput.setAttribute('aria-label','Ziua scadenței');
+     const save=document.createElement('button');save.type='button';save.textContent='Salvează';save.className='bill-edit-btn';
+     const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Anulează';cancel.className='bill-edit-btn';
+     save.addEventListener('click',async()=>{
+      const value=Number(amountInput.value),due=Number(dayInput.value);
+      if(!Number.isFinite(value)||value<=0||!Number.isInteger(due)||due<1||due>31){msg('Verifică suma și ziua scadenței (1–31).',true);return;}
+      save.disabled=true;save.textContent='Salvez…';
+      const {error}=await client.from('recurring_bills').update({amount:value,due_day:due}).eq('id',bill.id);
+      if(error){msg('Nu am putut salva modificarea: '+error.message,true);save.disabled=false;save.textContent='Salvează';return;}
+      msg('Plata recurentă a fost modificată.');await refresh();
+     });
+     cancel.addEventListener('click',()=>editor.remove());
+     editor.append(amountInput,dayInput,save,cancel);actionCell.appendChild(editor);
     });
-    cancel.addEventListener('click',()=>editor.remove());
-    editor.append(amount,day,save,cancel);actionCell.appendChild(editor);
+    actionCell.appendChild(btn);
    });
-   actionCell.appendChild(btn);
-  });
+  }finally{busy=false;}
  }
- document.addEventListener('DOMContentLoaded',()=>{attach();const panel=document.getElementById('panel-bills');if(panel)new MutationObserver(attach).observe(panel,{childList:true,subtree:true});});
+ document.addEventListener('DOMContentLoaded',()=>{setTimeout(attach,500);const panel=document.getElementById('panel-bills');if(panel)new MutationObserver(()=>setTimeout(attach,150)).observe(panel,{childList:true,subtree:true});});
+ window.addEventListener('load',()=>setTimeout(attach,800));
 })();
 </script>`;
 html=html.replace('</body>',bcrEditPatch+'</body>');
-
 
 
 const monthlyOccurrencesUI = `
