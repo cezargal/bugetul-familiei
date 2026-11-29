@@ -152,54 +152,6 @@ document.addEventListener('DOMContentLoaded',()=>{
 html=html.replace('</body>',unifiedExpensesNav+'</body>');
 
 
-const bill2027UI = `
-<script id="bill-occurrences-2027">
-(()=>{
- const css=document.createElement('style');css.textContent='#bill2027Card{margin-top:14px}#bill2027Card table{width:100%;border-collapse:collapse}#bill2027Card th,#bill2027Card td{padding:8px;border-bottom:1px solid var(--line);text-align:left}#bill2027Card input{max-width:125px;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)}#bill2027Card button{padding:7px 10px;margin:2px}#bill2027Card .b27-actions{white-space:nowrap}@media(max-width:650px){#bill2027Card .b27-table-wrap{overflow-x:auto}#bill2027Card table{min-width:650px}}';document.head.appendChild(css);
- const months=['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie'];
- let selectedMonth='2026-01-01',rows=[];
- const money27=n=>new Intl.NumberFormat('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n||0))+' lei';
- const esc27=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- function mount(){
-  const panel=document.getElementById('panel-bills');if(!panel)return;
-  let card=document.getElementById('bill2027Card');if(card)return;
-  card=document.createElement('section');card.id='bill2027Card';card.className='card';
-  card.innerHTML='<div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><h3 style="margin:0">Plăți programate – 2026 și 2027</h3><p class="subtle">Fiecare lună are sume și scadențe independente. Poți modifica orice rând.</p></div><select id="bill27Month" aria-label="Luna">'+[2026,2027].map(y=>'<optgroup label="'+y+'">'+months.map((m,i)=>'<option value="'+y+'-'+String(i+1).padStart(2,'0')+'-01">'+m+' '+y+'</option>').join('')+'</optgroup>').join('')+'</select></div><div id="bill27Totals" class="subtle" style="margin:10px 0"></div><div class="b27-table-wrap"><table><thead><tr><th>Plată</th><th>Scadență</th><th>Sumă (lei)</th><th>Stare</th><th>Acțiuni</th></tr></thead><tbody id="bill27Rows"><tr><td colspan="5">Se încarcă…</td></tr></tbody></table></div>';
-  panel.appendChild(card);
-  document.getElementById('bill27Month').value=selectedMonth;
-  document.getElementById('bill27Month').addEventListener('change',e=>{selectedMonth=e.target.value;load();});
-  load();
- }
- async function load(){
-  const tbody=document.getElementById('bill27Rows');if(!tbody)return;
-  tbody.innerHTML='<tr><td colspan="5">Se încarcă…</td></tr>';
-  const client=typeof db!=='undefined'?db:window.db;
-  const {data,error}=await client.from('bill_occurrences').select('id,household_id,recurring_bill_id,due_date,amount,status,paid_transaction_id,recurring_bills(name,category_id,account_id)').eq('period_month',selectedMonth).order('due_date');
-  if(error){tbody.innerHTML='<tr><td colspan="5">Eroare: '+esc27(error.message)+'</td></tr>';return;}
-  rows=data||[];
-  const total=rows.reduce((s,r)=>s+Number(r.amount||0),0);
-  document.getElementById('bill27Totals').textContent=rows.length+' plăți programate · Total estimat '+money27(total)+' · Toate sunt neplătite până le achiți în realitate.';
-  tbody.innerHTML=rows.map(r=>'<tr data-id="'+r.id+'" data-editing="0"><td><strong>'+esc27(r.recurring_bills?.name||'Plată recurentă')+'</strong></td><td><span class="b27-date-label">'+esc27(r.due_date)+'</span><input type="date" class="b27-date" value="'+esc27(r.due_date)+'" hidden></td><td><span class="b27-amount-label">'+money27(r.amount)+'</span><input type="number" class="b27-amount" min="0" step="0.01" value="'+Number(r.amount).toFixed(2)+'" hidden></td><td><span class="pill">De achitat</span></td><td class="b27-actions"><button type="button" class="b27-edit">Modifică</button><button type="button" class="b27-save" hidden>Salvează</button><button type="button" class="b27-cancel" hidden>Anulează</button></td></tr>').join('')||'<tr><td colspan="5">Nu există plăți programate pentru această lună.</td></tr>';
-  tbody.querySelectorAll('tr[data-id]').forEach(tr=>{
-   const id=tr.dataset.id;
-   tr.querySelector('.b27-edit').addEventListener('click',()=>{tr.dataset.editing='1';tr.querySelector('.b27-date').hidden=false;tr.querySelector('.b27-amount').hidden=false;tr.querySelector('.b27-date-label').hidden=true;tr.querySelector('.b27-amount-label').hidden=true;tr.querySelector('.b27-edit').hidden=true;tr.querySelector('.b27-save').hidden=false;tr.querySelector('.b27-cancel').hidden=false;});
-   tr.querySelector('.b27-save').addEventListener('click',()=>save(id,tr));
-   tr.querySelector('.b27-cancel').addEventListener('click',()=>load());
-  });
- }
- async function save(id,tr){
-  const client=typeof db!=='undefined'?db:window.db;
-  const amount=Number(tr.querySelector('.b27-amount').value),due=tr.querySelector('.b27-date').value;
-  if(!Number.isFinite(amount)||amount<0||!due){alert('Completează corect suma și scadența.');return;}
-  const {error}=await client.from('bill_occurrences').update({amount,due_date:due,status:'unpaid',paid_at:null,paid_transaction_id:null}).eq('id',id);
-  if(error){alert('Nu am putut salva: '+error.message);return;}
-  await load();
- }
- document.addEventListener('DOMContentLoaded',()=>setTimeout(mount,0));
- const obs=new MutationObserver(()=>{if(document.getElementById('panel-bills')&&!document.getElementById('bill2027Card'))mount();});
- obs.observe(document.documentElement,{childList:true,subtree:true});
-})();
-</script>`;
-html=html.replace('</body>',bill2027UI+'</body>');
+// Tabelul separat de plăți programate a fost eliminat; ratele rămân în lista principală.
 
 const out=path.join(__dirname,'dist');fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'index.html'),html);fs.writeFileSync(path.join(out,'manifest.webmanifest'),JSON.stringify(appManifest,null,2));fs.writeFileSync(path.join(out,'app-icon.svg'),appIcon);fs.writeFileSync(path.join(out,'sw.js'),swSource);console.log('Sursa restaurata:',html.length,'bytes; PWA activată');
