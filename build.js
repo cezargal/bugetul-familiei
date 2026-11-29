@@ -84,6 +84,32 @@ if(!html.includes('id="salary-centralizer-mobile"'))html=html.replace('</head>',
 html=html.replace("async function markPaid(id){const {error}=await db.from('recurring_bills').update({status:'paid',paid_at:new Date().toISOString()}).eq('id',id);if(error)msg(error.message,true);else{msg('Marcată ca achitată.');await refresh();}}\nasync function markUnpaid(id){const {error}=await db.from('recurring_bills').update({status:'unpaid',paid_at:null}).eq('id',id);if(error)msg(error.message,true);else{msg('Plata a fost redeschisă.');await refresh();}}","async function markPaid(id){\n const bill=bills.find(x=>x.id===id);if(!bill){msg('Factura nu a fost găsită.',true);return;}\n if(bill.paid_transaction_id){msg('Plata este deja înregistrată la cheltuieli.');return;}\n const paidAt=new Date().toISOString();\n const tx={household_id:bill.household_id,account_id:bill.account_id||null,category_id:bill.category_id||null,transaction_type:'expense',amount:Number(bill.amount),transaction_date:paidAt.slice(0,10),description:'Factură: '+bill.name,merchant:bill.name,source:'manual',external_reference:'bill:'+bill.id,notes:'Generată automat la marcarea facturii ca plătită.',created_by:user?.id||null,amount_status:'confirmed'};\n const inserted=await db.from('transactions').insert(tx).select('id').single();\n if(inserted.error){msg('Factura nu a fost înregistrată la cheltuieli: '+inserted.error.message,true);return;}\n const {error}=await db.from('recurring_bills').update({status:'paid',paid_at:paidAt,paid_transaction_id:inserted.data.id}).eq('id',id);\n if(error){await db.from('transactions').delete().eq('id',inserted.data.id);msg('Nu am putut actualiza factura: '+error.message,true);return;}\n msg('Factura a fost plătită și adăugată automat la cheltuielile lunii.');await refresh();\n}\nasync function markUnpaid(id){\n const bill=bills.find(x=>x.id===id);if(!bill){msg('Factura nu a fost găsită.',true);return;}\n const {error}=await db.from('recurring_bills').update({status:'unpaid',paid_at:null,paid_transaction_id:null}).eq('id',id);\n if(error){msg(error.message,true);return;}\n if(bill.paid_transaction_id){\n  const removed=await db.from('transactions').delete().eq('id',bill.paid_transaction_id);\n  if(removed.error){msg('Factura a fost redeschisă, dar cheltuiala asociată nu a putut fi ștearsă: '+removed.error.message,true);await refresh();return;}\n }\n msg('Factura a fost redeschisă, iar cheltuiala asociată a fost eliminată din total.');await refresh();\n}");
 
 // Integrează cheltuielile manuale direct în tabelul principal; fără card separat.
+
+const occasionalExpenseUI = `
+const renderBillsBeforeOccasional=renderBills;
+renderBills=function(){
+ renderBillsBeforeOccasional();
+ const panel=document.getElementById('panel-bills');if(!panel)return;
+ let card=document.getElementById('occasional-expense-card');
+ if(!card){
+  card=document.createElement('div');card.id='occasional-expense-card';card.className='card';
+  card.innerHTML='<h3>Cheltuieli ocazionale</h3><p class="subtle">Comenzi, cumpărături și alte cheltuieli pentru locuință. Nu au scadență și nu se repetă automat.</p><form id="occasionalExpenseForm" class="plan-form"><div class="field"><label>Ce ai cumpărat / furnizor</label><input id="occasionalDescription" required placeholder="Ex.: comandă online, materiale pentru locuință"></div><div class="field"><label>Categorie</label><select id="occasionalCategory"><option value="">Fără categorie</option></select></div><div class="field"><label>Sumă (lei)</label><input id="occasionalAmount" type="number" min="0.01" step="0.01" required></div><div class="field"><label>Data plății</label><input id="occasionalDate" type="date" required></div><button type="submit">Adaugă cheltuiala</button></form>';
+  const main=panel.querySelector('.cols');if(main)main.insertAdjacentElement('afterend',card);else panel.prepend(card);
+  document.getElementById('occasionalDate').value=dateNow();
+  document.getElementById('occasionalExpenseForm').addEventListener('submit',async e=>{
+   e.preventDefault();
+   const row={household_id:household.id,transaction_type:'expense',amount:Number(document.getElementById('occasionalAmount').value),transaction_date:document.getElementById('occasionalDate').value,description:document.getElementById('occasionalDescription').value.trim(),category_id:document.getElementById('occasionalCategory').value||null,source:'manual',created_by:user.id};
+   const {error}=await db.from('transactions').insert(row);
+   if(error){msg('Nu am putut salva cheltuiala: '+error.message,true);return;}
+   msg('Cheltuiala ocazională a fost adăugată.');e.target.reset();document.getElementById('occasionalDate').value=dateNow();await refresh();
+  });
+ }
+ const select=document.getElementById('occasionalCategory');
+ if(select){const selected=select.value;select.innerHTML='<option value="">Fără categorie</option>'+categories.filter(c=>c.category_type==='expense').map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');select.value=selected;}
+};
+`;
+html=html.replace('</script>',occasionalExpenseUI+'</script>');
+
 const unifiedExpenseRows = `
 const baseRenderBills=renderBills;
 renderBills=function(){
