@@ -59,7 +59,7 @@ const pwaRegister='<script>if("serviceWorker" in navigator){window.addEventListe
 if(!html.includes('navigator.serviceWorker.register("/sw.js")'))html=html.replace('</body>',pwaRegister+'</body>');
 const appIcon='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#183a32"/><text x="256" y="350" text-anchor="middle" font-family="Arial,sans-serif" font-size="310" font-weight="700" fill="#f4c45e">F</text></svg>';
 const appManifest={name:"Bugetul Familiei",short_name:"Buget Familie",description:"Facturi, încasări și cheltuieli lunare",start_url:"/",scope:"/",display:"standalone",background_color:"#f5f4ef",theme_color:"#183a32",lang:"ro",icons:[{src:"/app-icon.svg",sizes:"any",type:"image/svg+xml",purpose:"any maskable"}]};
-const swSource='const CACHE="buget-familiei-shell-v1";const SHELL=["/","/manifest.webmanifest","/app-icon.svg"];self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;const u=new URL(r.url);if(u.origin!==self.location.origin)return;if(r.mode==="navigate"){e.respondWith(fetch(r).then(res=>{const copy=res.clone();caches.open(CACHE).then(c=>c.put("/",copy));return res}).catch(()=>caches.match("/")));return;}if(SHELL.includes(u.pathname))e.respondWith(caches.match(r).then(cached=>cached||fetch(r)));});';
+const swSource='const CACHE="buget-familiei-shell-v2";const SHELL=["/","/manifest.webmanifest","/app-icon.svg"];self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;const u=new URL(r.url);if(u.origin!==self.location.origin)return;if(r.mode==="navigate"){e.respondWith(fetch(r).then(res=>{const copy=res.clone();caches.open(CACHE).then(c=>c.put("/",copy));return res}).catch(()=>caches.match("/")));return;}if(SHELL.includes(u.pathname))e.respondWith(caches.match(r).then(cached=>cached||fetch(r)));});';
 
 
 html=html.replace("renderExpenses();renderIncomes();","");
@@ -154,38 +154,51 @@ html=html.replace('</body>',unifiedExpensesNav+'</body>');
 
 // Tabelul separat de plăți programate a fost eliminat; ratele rămân în lista principală.
 const bcrEditPatch = `
-<script id="bcr-edit-button">
+<script id="all-recurring-bills-edit">
 (()=>{
+ const css=document.createElement('style');css.textContent='.bill-edit-inline{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}.bill-edit-inline input{width:105px;max-width:100%;padding:6px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--text)}.bill-edit-btn{margin-left:6px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:650}';document.head.appendChild(css);
  function attach(){
   const panel=document.getElementById('panel-bills');if(!panel)return;
-  const rows=panel.querySelectorAll('table tbody tr');
+  panel.querySelectorAll('#bill2027Card').forEach(el=>el.remove());
+  const list=Array.isArray(window.bills)?window.bills:(typeof bills!=='undefined'?bills:[]);
+  const rows=panel.querySelectorAll('.cols .card table tbody tr');
+  const used=new Set();
   rows.forEach(tr=>{
-   if(!/RATA BCR/i.test(tr.textContent)||tr.querySelector('.edit-bcr-button'))return;
-   const cell=tr.querySelector('td:last-child');if(!cell)return;
-   const button=document.createElement('button');button.type='button';button.className='edit-bcr-button';button.textContent='Modifică';
-   button.style.cssText='margin-left:6px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:650';
-   button.addEventListener('click',async()=>{
-    const bill=(typeof bills!=='undefined'?bills:[]).find(x=>/RATA BCR/i.test(x.name||''));
-    if(!bill){msg('Nu am găsit rata BCR în lista de facturi.',true);return;}
-    const amountText=prompt('Modifică valoarea ratei BCR (lei):',String(Number(bill.amount||0).toFixed(2)));
-    if(amountText===null)return;
-    const amount=Number(amountText.replace(',','.'));
-    if(!Number.isFinite(amount)||amount<=0){msg('Introdu o sumă validă.',true);return;}
-    const dayText=prompt('Ziua scadenței (1–31):',String(bill.due_day||15));
-    if(dayText===null)return;
-    const dueDay=Number(dayText);
-    if(!Number.isInteger(dueDay)||dueDay<1||dueDay>31){msg('Introdu o zi validă între 1 și 31.',true);return;}
-    button.disabled=true;button.textContent='Salvez…';
-    const {error}=await db.from('recurring_bills').update({amount,due_day:dueDay}).eq('id',bill.id);
-    if(error){msg('Nu am putut modifica rata BCR: '+error.message,true);button.disabled=false;button.textContent='Modifică';return;}
-    msg('Rata BCR a fost modificată.');await refresh();
+   if(tr.querySelector('.bill-edit-btn')||tr.querySelector('td.empty'))return;
+   const cells=[...tr.querySelectorAll('td')];if(cells.length<4)return;
+   const nameCell=cells[1]||cells[0],name=(nameCell?.innerText||'').trim();
+   if(!name)return;
+   const matches=list.filter(b=>!used.has(b.id)&&String(b.name||'').trim().toLocaleLowerCase()===name.toLocaleLowerCase());
+   const bill=matches[0]||list.find(b=>!used.has(b.id)&&name.toLocaleLowerCase().includes(String(b.name||'').trim().toLocaleLowerCase()));
+   if(!bill)return;
+   used.add(bill.id);
+   const actionCell=cells[cells.length-1];if(!actionCell)return;
+   const btn=document.createElement('button');btn.type='button';btn.className='bill-edit-btn';btn.textContent='Modifică';
+   btn.addEventListener('click',()=>{
+    if(tr.querySelector('.bill-edit-inline'))return;
+    const editor=document.createElement('div');editor.className='bill-edit-inline';
+    const amount=document.createElement('input');amount.type='number';amount.min='0.01';amount.step='0.01';amount.value=Number(bill.amount||0).toFixed(2);amount.setAttribute('aria-label','Sumă lei');
+    const day=document.createElement('input');day.type='number';day.min='1';day.max='31';day.step='1';day.value=String(bill.due_day||15);day.setAttribute('aria-label','Ziua scadenței');
+    const save=document.createElement('button');save.type='button';save.textContent='Salvează';
+    const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Anulează';
+    save.addEventListener('click',async()=>{
+     const value=Number(amount.value),due=Number(day.value);
+     if(!Number.isFinite(value)||value<=0||!Number.isInteger(due)||due<1||due>31){msg('Verifică suma și ziua scadenței (1–31).',true);return;}
+     save.disabled=true;save.textContent='Salvez…';
+     const {error}=await db.from('recurring_bills').update({amount:value,due_day:due}).eq('id',bill.id);
+     if(error){msg('Nu am putut salva modificarea: '+error.message,true);save.disabled=false;save.textContent='Salvează';return;}
+     msg('Plata a fost modificată.');await refresh();
+    });
+    cancel.addEventListener('click',()=>editor.remove());
+    editor.append(amount,day,save,cancel);actionCell.appendChild(editor);
    });
-   cell.appendChild(button);
+   actionCell.appendChild(btn);
   });
  }
  document.addEventListener('DOMContentLoaded',()=>{attach();const panel=document.getElementById('panel-bills');if(panel)new MutationObserver(attach).observe(panel,{childList:true,subtree:true});});
 })();
 </script>`;
 html=html.replace('</body>',bcrEditPatch+'</body>');
+
 
 const out=path.join(__dirname,'dist');fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'index.html'),html);fs.writeFileSync(path.join(out,'manifest.webmanifest'),JSON.stringify(appManifest,null,2));fs.writeFileSync(path.join(out,'app-icon.svg'),appIcon);fs.writeFileSync(path.join(out,'sw.js'),swSource);console.log('Sursa restaurata:',html.length,'bytes; PWA activată');
