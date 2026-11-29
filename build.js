@@ -38,7 +38,7 @@ async function saveManualLedger(type,e){
  msg(income?'Încasarea a fost adăugată.':'Cheltuiala a fost adăugată.');await refresh();
 }
 `;
-html=html.replace('function renderBills(){',manualCode+'\nfunction renderBills(){');
+html=html.replace('function renderBills(){',manualCode+'\nwindow.__budgetDb = db;\nfunction renderBills(){');
 html=html.replace("if(tab==='bills')renderBills();","if(tab==='bills')renderBills();if(tab==='incomes'||tab==='expenses')renderManualLedgers();");
 html=html.replace("renderSelects();renderAccounts();renderTransactions();renderBills();","renderSelects();fillManualCategories();renderAccounts();renderTransactions();renderBills();renderManualLedgers();");
 html=html.replace("document.addEventListener('DOMContentLoaded',()=>{","document.addEventListener('DOMContentLoaded',()=>{ $('manualIncomeForm')?.addEventListener('submit',e=>saveManualLedger('income',e));$('manualExpenseForm')?.addEventListener('submit',e=>saveManualLedger('expense',e));if($('manualIncomeDate'))$('manualIncomeDate').value=dateNow();if($('manualExpenseDate'))$('manualExpenseDate').value=dateNow();");
@@ -218,7 +218,7 @@ const monthlyOccurrencesUI = `
  }
  async function load(){
   const body=document.getElementById('moRows');if(!body)return;body.innerHTML='<tr><td colspan="5">Se încarcă…</td></tr>';
-  let client;try{client=typeof db!=='undefined'?db:window.db;}catch(e){}if(!client){body.innerHTML='<tr><td colspan="5">Se așteaptă autentificarea. Deschide fila Cheltuieli după conectare.</td></tr>';return;}
+  let client=window.__budgetDb||window.db;if(!client){body.innerHTML='<tr><td colspan="5">Se așteaptă autentificarea. Deschide fila Cheltuieli după conectare.</td></tr>';return;}
   const {data,error}=await client.from('bill_occurrences').select('id,due_date,amount,status,recurring_bills(name)').eq('period_month',selected).order('due_date');
   if(error){body.innerHTML='<tr><td colspan="5">Eroare: '+esc(error.message)+'</td></tr>';return;}
   const rows=data||[],total=rows.reduce((s,r)=>s+Number(r.amount||0),0);
@@ -227,10 +227,10 @@ const monthlyOccurrencesUI = `
   body.querySelectorAll('tr[data-id]').forEach(tr=>{
    tr.querySelector('.mo-edit').onclick=()=>{tr.querySelectorAll('.mo-date,.mo-amount').forEach(x=>x.hidden=false);tr.querySelectorAll('.mo-date-label,.mo-amount-label,.mo-edit').forEach(x=>x.hidden=true);tr.querySelector('.mo-save').hidden=false;tr.querySelector('.mo-cancel').hidden=false;};
    tr.querySelector('.mo-cancel').onclick=load;
-   tr.querySelector('.mo-save').onclick=async()=>{const amount=Number(tr.querySelector('.mo-amount').value),due_date=tr.querySelector('.mo-date').value;if(!Number.isFinite(amount)||amount<=0||!due_date){msg('Verifică suma și scadența.',true);return;}const client=typeof db!=='undefined'?db:window.db;const {error}=await client.from('bill_occurrences').update({amount,due_date}).eq('id',tr.dataset.id);if(error){msg('Eroare la salvare: '+error.message,true);return;}msg('Plata lunii a fost modificată.');await load();};
+   tr.querySelector('.mo-save').onclick=async()=>{const amount=Number(tr.querySelector('.mo-amount').value),due_date=tr.querySelector('.mo-date').value;if(!Number.isFinite(amount)||amount<=0||!due_date){msg('Verifică suma și scadența.',true);return;}const client=window.__budgetDb||window.db;const {error}=await client.from('bill_occurrences').update({amount,due_date}).eq('id',tr.dataset.id);if(error){msg('Eroare la salvare: '+error.message,true);return;}msg('Plata lunii a fost modificată.');await load();};
   });
  }
- document.addEventListener('DOMContentLoaded',()=>{setTimeout(mount,100);document.querySelector('[data-tab="bills"]')?.addEventListener('click',()=>setTimeout(load,150));});
+ document.addEventListener('DOMContentLoaded',()=>{setTimeout(mount,100);document.querySelector('[data-tab="bills"]')?.addEventListener('click',()=>setTimeout(load,150));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(load,200);});});
  const observer=new MutationObserver(()=>{if(document.getElementById('panel-bills')&&!document.getElementById('monthlyOccurrenceCard'))mount();});
  observer.observe(document.documentElement,{childList:true,subtree:true});
 })();
