@@ -201,4 +201,39 @@ const bcrEditPatch = `
 html=html.replace('</body>',bcrEditPatch+'</body>');
 
 
+
+const monthlyOccurrencesUI = `
+<script id="monthly-occurrences-ui">
+(()=>{
+ const css=document.createElement('style');css.textContent='#monthlyOccurrenceCard{margin-top:12px}#monthlyOccurrenceCard table{width:100%;border-collapse:collapse}#monthlyOccurrenceCard th,#monthlyOccurrenceCard td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:left}#monthlyOccurrenceCard input{max-width:125px;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)}#monthlyOccurrenceCard button{padding:7px 10px;margin:2px}.mo-actions{white-space:nowrap}@media(max-width:650px){#monthlyOccurrenceCard .mo-wrap{overflow-x:auto}#monthlyOccurrenceCard table{min-width:650px}}#panel-bills .cols .card table{display:none!important}';document.head.appendChild(css);
+ const months=['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie'];
+ let selected=(document.getElementById('billMonthFilter')?.value||'2026-11-01').slice(0,7)+'-01';
+ const money=n=>new Intl.NumberFormat('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n||0))+' lei';
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function mount(){
+  const panel=document.getElementById('panel-bills');if(!panel)return;
+  let card=document.getElementById('monthlyOccurrenceCard');if(!card){card=document.createElement('section');card.id='monthlyOccurrenceCard';card.className='card';card.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h3 style="margin:0">Plăți lunare</h3><p class="subtle">Alege luna pentru a vedea toate facturile și ratele. Modificările sunt independente pentru fiecare lună.</p></div><select id="moMonth">'+[2026,2027].map(y=>'<optgroup label="'+y+'">'+months.map((m,i)=>'<option value="'+y+'-'+String(i+1).padStart(2,'0')+'-01">'+m+' '+y+'</option>').join('')+'</optgroup>').join('')+'</select></div><p id="moTotal" class="subtle"></p><div class="mo-wrap"><table><thead><tr><th>Plată</th><th>Scadență</th><th>Sumă</th><th>Stare</th><th>Acțiune</th></tr></thead><tbody id="moRows"><tr><td colspan="5">Se încarcă…</td></tr></tbody></table></div>';const main=panel.querySelector('.cols');if(main)main.insertAdjacentElement('afterend',card);else panel.appendChild(card);}
+  const sel=document.getElementById('moMonth');if(!sel.dataset.bound){sel.value=selected;sel.addEventListener('change',()=>{selected=sel.value;load();});sel.dataset.bound='1';}
+  load();
+ }
+ async function load(){
+  const body=document.getElementById('moRows');if(!body)return;body.innerHTML='<tr><td colspan="5">Se încarcă…</td></tr>';
+  const {data,error}=await db.from('bill_occurrences').select('id,due_date,amount,status,recurring_bills(name)').eq('period_month',selected).order('due_date');
+  if(error){body.innerHTML='<tr><td colspan="5">Eroare: '+esc(error.message)+'</td></tr>';return;}
+  const rows=data||[],total=rows.reduce((s,r)=>s+Number(r.amount||0),0);
+  document.getElementById('moTotal').textContent=rows.length+' plăți · Total '+money(total)+' · '+rows.filter(r=>r.status==='unpaid').length+' de achitat';
+  body.innerHTML=rows.map(r=>'<tr data-id="'+r.id+'"><td><strong>'+esc(r.recurring_bills?.name||'Plată')+'</strong></td><td><span class="mo-date-label">'+esc(r.due_date)+'</span><input class="mo-date" type="date" value="'+esc(r.due_date)+'" hidden></td><td><span class="mo-amount-label">'+money(r.amount)+'</span><input class="mo-amount" type="number" min="0.01" step="0.01" value="'+Number(r.amount).toFixed(2)+'" hidden></td><td>'+(r.status==='paid'?'Achitat':'De plată')+'</td><td class="mo-actions"><button class="mo-edit" type="button">Modifică</button><button class="mo-save" type="button" hidden>Salvează</button><button class="mo-cancel" type="button" hidden>Anulează</button></td></tr>').join('')||'<tr><td colspan="5">Nu există plăți pentru luna selectată.</td></tr>';
+  body.querySelectorAll('tr[data-id]').forEach(tr=>{
+   tr.querySelector('.mo-edit').onclick=()=>{tr.querySelectorAll('.mo-date,.mo-amount').forEach(x=>x.hidden=false);tr.querySelectorAll('.mo-date-label,.mo-amount-label,.mo-edit').forEach(x=>x.hidden=true);tr.querySelector('.mo-save').hidden=false;tr.querySelector('.mo-cancel').hidden=false;};
+   tr.querySelector('.mo-cancel').onclick=load;
+   tr.querySelector('.mo-save').onclick=async()=>{const amount=Number(tr.querySelector('.mo-amount').value),due_date=tr.querySelector('.mo-date').value;if(!Number.isFinite(amount)||amount<=0||!due_date){msg('Verifică suma și scadența.',true);return;}const {error}=await db.from('bill_occurrences').update({amount,due_date}).eq('id',tr.dataset.id);if(error){msg('Eroare la salvare: '+error.message,true);return;}msg('Plata lunii a fost modificată.');await load();};
+  });
+ }
+ document.addEventListener('DOMContentLoaded',()=>setTimeout(mount,100));
+ const observer=new MutationObserver(()=>{if(document.getElementById('panel-bills')&&!document.getElementById('monthlyOccurrenceCard'))mount();});
+ observer.observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>`;
+html=html.replace('</body>',monthlyOccurrencesUI+'</body>');
+
 const out=path.join(__dirname,'dist');fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'index.html'),html);fs.writeFileSync(path.join(out,'manifest.webmanifest'),JSON.stringify(appManifest,null,2));fs.writeFileSync(path.join(out,'app-icon.svg'),appIcon);fs.writeFileSync(path.join(out,'sw.js'),swSource);console.log('Sursa restaurata:',html.length,'bytes; PWA activată');
