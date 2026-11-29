@@ -153,5 +153,39 @@ html=html.replace('</body>',unifiedExpensesNav+'</body>');
 
 
 // Tabelul separat de plăți programate a fost eliminat; ratele rămân în lista principală.
+const bcrEditPatch = `
+<script id="bcr-edit-button">
+(()=>{
+ function attach(){
+  const panel=document.getElementById('panel-bills');if(!panel)return;
+  const rows=panel.querySelectorAll('table tbody tr');
+  rows.forEach(tr=>{
+   if(!/RATA BCR/i.test(tr.textContent)||tr.querySelector('.edit-bcr-button'))return;
+   const cell=tr.querySelector('td:last-child');if(!cell)return;
+   const button=document.createElement('button');button.type='button';button.className='edit-bcr-button';button.textContent='Modifică';
+   button.style.cssText='margin-left:6px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:650';
+   button.addEventListener('click',async()=>{
+    const bill=(typeof bills!=='undefined'?bills:[]).find(x=>/RATA BCR/i.test(x.name||''));
+    if(!bill){msg('Nu am găsit rata BCR în lista de facturi.',true);return;}
+    const amountText=prompt('Modifică valoarea ratei BCR (lei):',String(Number(bill.amount||0).toFixed(2)));
+    if(amountText===null)return;
+    const amount=Number(amountText.replace(',','.'));
+    if(!Number.isFinite(amount)||amount<=0){msg('Introdu o sumă validă.',true);return;}
+    const dayText=prompt('Ziua scadenței (1–31):',String(bill.due_day||15));
+    if(dayText===null)return;
+    const dueDay=Number(dayText);
+    if(!Number.isInteger(dueDay)||dueDay<1||dueDay>31){msg('Introdu o zi validă între 1 și 31.',true);return;}
+    button.disabled=true;button.textContent='Salvez…';
+    const {error}=await db.from('recurring_bills').update({amount,due_day:dueDay}).eq('id',bill.id);
+    if(error){msg('Nu am putut modifica rata BCR: '+error.message,true);button.disabled=false;button.textContent='Modifică';return;}
+    msg('Rata BCR a fost modificată.');await refresh();
+   });
+   cell.appendChild(button);
+  });
+ }
+ document.addEventListener('DOMContentLoaded',()=>{attach();const panel=document.getElementById('panel-bills');if(panel)new MutationObserver(attach).observe(panel,{childList:true,subtree:true});});
+})();
+</script>`;
+html=html.replace('</body>',bcrEditPatch+'</body>');
 
 const out=path.join(__dirname,'dist');fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'index.html'),html);fs.writeFileSync(path.join(out,'manifest.webmanifest'),JSON.stringify(appManifest,null,2));fs.writeFileSync(path.join(out,'app-icon.svg'),appIcon);fs.writeFileSync(path.join(out,'sw.js'),swSource);console.log('Sursa restaurata:',html.length,'bytes; PWA activată');
