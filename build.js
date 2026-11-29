@@ -152,7 +152,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 html=html.replace('</body>',unifiedExpensesNav+'</body>');
 
 
-const bill2027UI = \`
+const bill2027UI = `
 <script id="bill-occurrences-2027">
 (()=>{
  const css=document.createElement('style');css.textContent='#bill2027Card{margin-top:14px}#bill2027Card table{width:100%;border-collapse:collapse}#bill2027Card th,#bill2027Card td{padding:8px;border-bottom:1px solid var(--line);text-align:left}#bill2027Card input{max-width:125px;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)}#bill2027Card button{padding:7px 10px;margin:2px}#bill2027Card .b27-actions{white-space:nowrap}@media(max-width:650px){#bill2027Card .b27-table-wrap{overflow-x:auto}#bill2027Card table{min-width:650px}}';document.head.appendChild(css);
@@ -223,7 +223,7 @@ const bill2027UI = \`
  const obs=new MutationObserver(()=>{if(document.getElementById('panel-bills')&&!document.getElementById('bill2027Card'))mount();});
  obs.observe(document.documentElement,{childList:true,subtree:true});
 })();
-</script>\`;
+</script>`;
 html=html.replace('</body>',bill2027UI+'</body>');
 
 const out=path.join(__dirname,'dist');fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'index.html'),html);fs.writeFileSync(path.join(out,'manifest.webmanifest'),JSON.stringify(appManifest,null,2));fs.writeFileSync(path.join(out,'app-icon.svg'),appIcon);fs.writeFileSync(path.join(out,'sw.js'),swSource);console.log('Sursa restaurata:',html.length,'bytes; PWA activată');
