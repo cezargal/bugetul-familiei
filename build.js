@@ -186,19 +186,24 @@ const bcrEditPatch = `
      if(tr.querySelector('.bill-edit-inline'))return;
      const editor=document.createElement('div');editor.className='bill-edit-inline';
      const amountInput=document.createElement('input');amountInput.type='number';amountInput.min='0.01';amountInput.step='0.01';amountInput.value=Number(bill.amount||0).toFixed(2);amountInput.setAttribute('aria-label','Sumă lei');
-     const dayInput=document.createElement('input');dayInput.type='number';dayInput.min='1';dayInput.max='31';dayInput.step='1';dayInput.value=String(bill.due_day||15);dayInput.setAttribute('aria-label','Ziua scadenței');
+     const dayInput=document.createElement('input');dayInput.type='date';dayInput.setAttribute('aria-label','Data scadenței');dayInput.style.width='155px';
+     const monthPicker=panel.querySelector('input[type="month"]');
+     const selectedMonth=(monthPicker?.value||new Date().toISOString().slice(0,7));
+     const initialDay=Math.min(Number(bill.due_day||15),new Date(Number(selectedMonth.slice(0,4)),Number(selectedMonth.slice(5,7)),0).getDate());
+     dayInput.value=selectedMonth+'-'+String(initialDay).padStart(2,'0');
      const save=document.createElement('button');save.type='button';save.textContent='Salvează';save.className='bill-edit-btn';
      const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Anulează';cancel.className='bill-edit-btn';
      save.addEventListener('click',async()=>{
-      const value=Number(amountInput.value),due=Number(dayInput.value);
-      if(!Number.isFinite(value)||value<=0||!Number.isInteger(due)||due<1||due>31){msg('Verifică suma și ziua scadenței (1–31).',true);return;}
+      const value=Number(amountInput.value),dueDate=dayInput.value;
+      const due=dueDate?Number(dueDate.slice(8,10)):NaN;
+      if(!Number.isFinite(value)||value<=0||!dueDate||!Number.isInteger(due)||due<1||due>31){msg('Verifică suma și data scadenței.',true);return;}
       save.disabled=true;save.textContent='Salvez…';
       try{
        const {data:updated,error}=await client.from('recurring_bills').update({amount:value,due_day:due}).eq('id',bill.id).select('id');
        if(error)throw error;
        if(!updated||!updated.length)throw new Error('Baza de date nu a confirmat modificarea. Verifică permisiunile de editare.');
-       const now=new Date(),monthStart=new Date(now.getFullYear(),now.getMonth(),1).toISOString().slice(0,10);
-       const {error:occError}=await client.from('bill_occurrences').update({amount:value,due_date:monthStart.slice(0,8)+String(due).padStart(2,'0')}).eq('recurring_bill_id',bill.id).eq('period_month',monthStart);
+       const monthStart=dueDate.slice(0,7)+'-01';
+       const {error:occError}=await client.from('bill_occurrences').update({amount:value,due_date:dueDate}).eq('recurring_bill_id',bill.id).eq('period_month',monthStart);
        if(occError)console.warn('Actualizarea ratei din calendarul lunar a eșuat:',occError.message);
        save.textContent='Salvat';save.disabled=true;
        const note=document.createElement('span');note.textContent='Modificarea a fost salvată.';note.style.color='var(--success,#16845b)';editor.appendChild(note);
