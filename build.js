@@ -204,15 +204,34 @@ const bcrEditPatch = `
        const {data:sessionData,error:sessionError}=await activeClient.auth.getSession();
        if(sessionError)throw sessionError;
        if(!sessionData?.session)throw new Error('Sesiunea a expirat. Autentifică-te din nou.');
-       const {data:result,error}=await activeClient.rpc('save_recurring_bill_schedule',{p_bill_id:bill.id,p_amount:value,p_due_day:due});
-       if(error)throw error;
-       if(!result||result.ok!==true)throw new Error('Baza de date nu a confirmat salvarea.');
-       const {data:check,error:checkError}=await activeClient.from('recurring_bills').select('amount,due_day').eq('id',bill.id).single();
-       if(checkError)throw checkError;
-       if(!check||Number(check.amount)!==value||Number(check.due_day)!==due)throw new Error('Salvarea nu a fost confirmată la recitirea bazei de date.');
+       let updatedCount=0;
+       // Încercăm întâi funcția RPC securizată.
+       const rpc=await activeClient.rpc('save_recurring_bill_schedule',{p_bill_id:bill.id,p_amount:value,p_due_day:due});
+       if(!rpc.error&&rpc.data?.ok===true)updatedCount=Number(rpc.data.updated_occurrences||0);
+       // Confirmăm citind din nou rândul principal; dacă RPC nu a persistat,
+       // folosim actualizarea directă și verificăm fiecare operație.
+       let checkResult=await activeClient.from('recurring_bills').select('amount,due_day').eq('id',bill.id).single();
+       if(checkResult.error)throw checkResult.error;
+       if(!checkResult.data||Number(checkResult.data.amount)!==value||Number(checkResult.data.due_day)!==due){
+        const master=await activeClient.from('recurring_bills').update({amount:value,due_day:due}).eq('id',bill.id).select('id').single();
+        if(master.error)throw master.error;
+        const {data:occRows,error:occReadError}=await activeClient.from('bill_occurrences').select('id,period_month').eq('recurring_bill_id',bill.id).eq('status','unpaid');
+        if(occReadError)throw occReadError;
+        for(const occ of (occRows||[])){
+         const d=new Date(String(occ.period_month).slice(0,10)+'T00:00:00');
+         const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+         const date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(Math.min(due,last)).padStart(2,'0');
+         const upd=await activeClient.from('bill_occurrences').update({amount:value,due_date:date}).eq('id',occ.id).select('id').single();
+         if(upd.error)throw upd.error;
+         updatedCount++;
+        }
+        checkResult=await activeClient.from('recurring_bills').select('amount,due_day').eq('id',bill.id).single();
+        if(checkResult.error)throw checkResult.error;
+       }
+       if(!checkResult.data||Number(checkResult.data.amount)!==value||Number(checkResult.data.due_day)!==due)throw new Error('Baza de date nu confirmă noua sumă și scadență.');
        bill.amount=value;bill.due_day=due;
        save.textContent='Salvat ✓';save.disabled=true;
-       const note=document.createElement('span');note.textContent='Confirmat în baza de date. '+result.updated_occurrences+' scadențe neachitate actualizate.';note.style.color='var(--success,#16845b)';editor.appendChild(note);
+       const note=document.createElement('span');note.textContent='Confirmat în baza de date. '+updatedCount+' scadențe neachitate actualizate.';note.style.color='var(--success,#16845b)';editor.appendChild(note);
        setTimeout(()=>window.location.reload(),1000);
       }catch(err){
        console.error('Eroare la salvarea plății:',err);
