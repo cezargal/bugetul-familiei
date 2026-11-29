@@ -202,12 +202,19 @@ const bcrEditPatch = `
        const {data:updated,error}=await client.from('recurring_bills').update({amount:value,due_day:due}).eq('id',bill.id).select('id');
        if(error)throw error;
        if(!updated||!updated.length)throw new Error('Baza de date nu a confirmat modificarea. Verifică permisiunile de editare.');
-       const monthStart=dueDate.slice(0,7)+'-01';
-       const {error:occError}=await client.from('bill_occurrences').update({amount:value,due_date:dueDate}).eq('recurring_bill_id',bill.id).eq('period_month',monthStart);
-       if(occError)console.warn('Actualizarea ratei din calendarul lunar a eșuat:',occError.message);
+       const {data:occRows,error:occReadError}=await client.from('bill_occurrences').select('id,period_month').eq('recurring_bill_id',bill.id).eq('status','unpaid');
+       if(occReadError)throw occReadError;
+       for(const row of (occRows||[])){
+        const y=Number(row.period_month.slice(0,4)),m=Number(row.period_month.slice(5,7));
+        const lastDay=new Date(y,m,0).getDate(),safeDay=Math.min(due,lastDay);
+        const exactDate=row.period_month.slice(0,8)+String(safeDay).padStart(2,'0');
+        const {error:dateError}=await client.from('bill_occurrences').update({amount:value,due_date:exactDate}).eq('id',row.id);
+        if(dateError)throw dateError;
+       }
+       bill.amount=value;bill.due_day=due;
        save.textContent='Salvat';save.disabled=true;
-       const note=document.createElement('span');note.textContent='Modificarea a fost salvată.';note.style.color='var(--success,#16845b)';editor.appendChild(note);
-       setTimeout(()=>window.location.reload(),500);
+       const note=document.createElement('span');note.textContent='Salvat în lista principală și în toate lunile neachitate.';note.style.color='var(--success,#16845b)';editor.appendChild(note);
+       setTimeout(()=>window.location.reload(),700);
       }catch(err){
        console.error('Eroare la salvarea plății:',err);
        let note=editor.querySelector('.bill-edit-error');if(!note){note=document.createElement('span');note.className='bill-edit-error';note.style.color='#b42318';editor.appendChild(note);}
