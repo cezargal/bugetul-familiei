@@ -41,4 +41,5 @@ html=html.replace("if(tab==='bills')renderBills();","if(tab==='bills')renderBill
 html=html.replace("renderSelects();renderAccounts();renderTransactions();renderBills();","renderSelects();fillManualCategories();renderAccounts();renderTransactions();renderBills();renderManualLedgers();");
 html=html.replace("$('expenseCategoryFilter').addEventListener('change',renderExpenses);","$('expenseCategoryFilter').addEventListener('change',renderExpenses);$('manualIncomeForm').addEventListener('submit',e=>saveManualLedger('income',e));$('manualExpenseForm').addEventListener('submit',e=>saveManualLedger('expense',e));$('manualIncomeDate').value=dateNow();$('manualExpenseDate').value=dateNow();");
 
+html=html.replace("await refresh();\\n}\\nasync function createFamily","await refresh();\\n if($('notice').textContent==='Se verifică datele...')msg('');\\n}\\nasync function createFamily");
 const out=path.join(__dirname,'dist');fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'index.html'),html);console.log('Sursa restaurata:',html.length,'bytes; aplicația este simplificată la Facturi și rate');
