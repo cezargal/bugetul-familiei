@@ -171,7 +171,7 @@ const bill2027UI = \`
   load();
  }
  async function load(){
-  const tbody=document.getElementById('bill27Rows');if(!tbody||!window.db&&!db)return;
+  const tbody=document.getElementById('bill27Rows');if(!tbody)return;
   tbody.innerHTML='<tr><td colspan="5">Se încarcă…</td></tr>';
   const client=typeof db!=='undefined'?db:window.db;
   const {data,error}=await client.from('bill_occurrences').select('id,recurring_bill_id,due_date,amount,status,paid_transaction_id,recurring_bills(name,category_id,account_id)').eq('period_month',selectedMonth).order('due_date');
