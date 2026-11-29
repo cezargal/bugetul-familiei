@@ -193,9 +193,22 @@ const bcrEditPatch = `
       const value=Number(amountInput.value),due=Number(dayInput.value);
       if(!Number.isFinite(value)||value<=0||!Number.isInteger(due)||due<1||due>31){msg('Verifică suma și ziua scadenței (1–31).',true);return;}
       save.disabled=true;save.textContent='Salvez…';
-      const {error}=await client.from('recurring_bills').update({amount:value,due_day:due}).eq('id',bill.id);
-      if(error){msg('Nu am putut salva modificarea: '+error.message,true);save.disabled=false;save.textContent='Salvează';return;}
-      msg('Plata recurentă a fost modificată.');await refresh();
+      try{
+       const {data:updated,error}=await client.from('recurring_bills').update({amount:value,due_day:due}).eq('id',bill.id).select('id');
+       if(error)throw error;
+       if(!updated||!updated.length)throw new Error('Baza de date nu a confirmat modificarea. Verifică permisiunile de editare.');
+       const now=new Date(),monthStart=new Date(now.getFullYear(),now.getMonth(),1).toISOString().slice(0,10);
+       const {error:occError}=await client.from('bill_occurrences').update({amount:value,due_date:monthStart.slice(0,8)+String(due).padStart(2,'0')}).eq('recurring_bill_id',bill.id).eq('period_month',monthStart);
+       if(occError)console.warn('Actualizarea ratei din calendarul lunar a eșuat:',occError.message);
+       save.textContent='Salvat';save.disabled=true;
+       const note=document.createElement('span');note.textContent='Modificarea a fost salvată.';note.style.color='var(--success,#16845b)';editor.appendChild(note);
+       setTimeout(()=>window.location.reload(),500);
+      }catch(err){
+       console.error('Eroare la salvarea plății:',err);
+       let note=editor.querySelector('.bill-edit-error');if(!note){note=document.createElement('span');note.className='bill-edit-error';note.style.color='#b42318';editor.appendChild(note);}
+       note.textContent='Nu s-a salvat: '+(err?.message||String(err));
+       save.disabled=false;save.textContent='Salvează';
+      }
      });
      cancel.addEventListener('click',()=>editor.remove());
      editor.append(amountInput,dayInput,save,cancel);actionCell.appendChild(editor);
