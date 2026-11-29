@@ -151,4 +151,79 @@ document.addEventListener('DOMContentLoaded',()=>{
 </script>`;
 html=html.replace('</body>',unifiedExpensesNav+'</body>');
 
+
+const bill2027UI = \`
+<script id="bill-occurrences-2027">
+(()=>{
+ const css=document.createElement('style');css.textContent='#bill2027Card{margin-top:14px}#bill2027Card table{width:100%;border-collapse:collapse}#bill2027Card th,#bill2027Card td{padding:8px;border-bottom:1px solid var(--line);text-align:left}#bill2027Card input{max-width:125px;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)}#bill2027Card button{padding:7px 10px;margin:2px}#bill2027Card .b27-actions{white-space:nowrap}@media(max-width:650px){#bill2027Card .b27-table-wrap{overflow-x:auto}#bill2027Card table{min-width:650px}}';document.head.appendChild(css);
+ const months=['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie'];
+ let selectedMonth='2027-01-01',rows=[];
+ const money27=n=>new Intl.NumberFormat('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n||0))+' lei';
+ const esc27=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function mount(){
+  const panel=document.getElementById('panel-bills');if(!panel)return;
+  let card=document.getElementById('bill2027Card');if(card)return;
+  card=document.createElement('section');card.id='bill2027Card';card.className='card';
+  card.innerHTML='<div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><h3 style="margin:0">Plăți programate – 2027</h3><p class="subtle">Fiecare lună are sume și scadențe independente. Poți modifica orice rând.</p></div><select id="bill27Month" aria-label="Luna 2027">'+months.map((m,i)=>'<option value="2027-'+String(i+1).padStart(2,'0')+'-01">'+m+' 2027</option>').join('')+'</select></div><div id="bill27Totals" class="subtle" style="margin:10px 0"></div><div class="b27-table-wrap"><table><thead><tr><th>Plată</th><th>Scadență</th><th>Sumă (lei)</th><th>Stare</th><th>Acțiuni</th></tr></thead><tbody id="bill27Rows"><tr><td colspan="5">Se încarcă…</td></tr></tbody></table></div>';
+  panel.appendChild(card);
+  document.getElementById('bill27Month').value=selectedMonth;
+  document.getElementById('bill27Month').addEventListener('change',e=>{selectedMonth=e.target.value;load();});
+  load();
+ }
+ async function load(){
+  const tbody=document.getElementById('bill27Rows');if(!tbody||!window.db&&!db)return;
+  tbody.innerHTML='<tr><td colspan="5">Se încarcă…</td></tr>';
+  const client=typeof db!=='undefined'?db:window.db;
+  const {data,error}=await client.from('bill_occurrences').select('id,recurring_bill_id,due_date,amount,status,paid_transaction_id,recurring_bills(name,category_id,account_id)').eq('period_month',selectedMonth).order('due_date');
+  if(error){tbody.innerHTML='<tr><td colspan="5">Eroare: '+esc27(error.message)+'</td></tr>';return;}
+  rows=data||[];
+  const total=rows.reduce((s,r)=>s+Number(r.amount||0),0),paid=rows.filter(r=>r.status==='paid').reduce((s,r)=>s+Number(r.amount||0),0);
+  document.getElementById('bill27Totals').textContent=rows.length+' plăți · Total '+money27(total)+' · Achitat '+money27(paid)+' · Rămas '+money27(total-paid);
+  tbody.innerHTML=rows.map(r=>'<tr data-id="'+r.id+'"><td><strong>'+esc27(r.recurring_bills?.name||'Plată recurentă')+'</strong></td><td><input type="date" class="b27-date" value="'+esc27(r.due_date)+'"></td><td><input type="number" class="b27-amount" min="0" step="0.01" value="'+Number(r.amount).toFixed(2)+'"></td><td>'+(r.status==='paid'?'<span class="pill paid">Plătit</span>':'<span class="pill">De plată</span>')+'</td><td class="b27-actions"><button type="button" class="b27-save">Salvează</button>'+(r.status==='paid'?'<button type="button" class="b27-unpay">Redeschide</button>':'<button type="button" class="b27-pay">Marchează plătit</button>')+'</td></tr>').join('')||'<tr><td colspan="5">Nu există plăți programate pentru această lună.</td></tr>';
+  tbody.querySelectorAll('tr[data-id]').forEach(tr=>{
+   const id=tr.dataset.id;
+   tr.querySelector('.b27-save').addEventListener('click',()=>save(id,tr));
+   tr.querySelector('.b27-pay')?.addEventListener('click',()=>pay(id,tr));
+   tr.querySelector('.b27-unpay')?.addEventListener('click',()=>unpay(id));
+  });
+ }
+ async function save(id,tr){
+  const client=typeof db!=='undefined'?db:window.db;
+  const amount=Number(tr.querySelector('.b27-amount').value),due=tr.querySelector('.b27-date').value;
+  if(!Number.isFinite(amount)||amount<0||!due){alert('Completează corect suma și scadența.');return;}
+  const {error}=await client.from('bill_occurrences').update({amount,due_date:due}).eq('id',id);
+  if(error){alert('Nu am putut salva: '+error.message);return;}
+  await load();
+ }
+ async function pay(id,tr){
+  const client=typeof db!=='undefined'?db:window.db;
+  const r=rows.find(x=>x.id===id);if(!r||r.status==='paid')return;
+  const amount=Number(tr.querySelector('.b27-amount').value),due=tr.querySelector('.b27-date').value;
+  if(!Number.isFinite(amount)||amount<0||!due){alert('Completează corect suma și scadența.');return;}
+  const upd=await client.from('bill_occurrences').update({amount,due_date:due}).eq('id',id);
+  if(upd.error){alert(upd.error.message);return;}
+  const master=r.recurring_bills||{};
+  const date=new Date().toISOString();
+  const tx={household_id:r.household_id||((typeof household!=='undefined'&&household?.id)||null),transaction_type:'expense',amount,transaction_date:date.slice(0,10),description:'Factură: '+(master.name||'Plată recurentă'),merchant:master.name||null,category_id:master.category_id||null,account_id:master.account_id||null,source:'manual',external_reference:'billocc:'+id,notes:'Generată automat din plata programată 2027.',created_by:((typeof user!=='undefined'&&user?.id)||null),amount_status:'confirmed'};
+  if(!tx.household_id){alert('Nu am putut identifica gospodăria.');return;}
+  const ins=await client.from('transactions').insert(tx).select('id').single();
+  if(ins.error){alert('Nu s-a putut înregistra cheltuiala: '+ins.error.message);return;}
+  const upd2=await client.from('bill_occurrences').update({status:'paid',paid_at:date,paid_transaction_id:ins.data.id}).eq('id',id);
+  if(upd2.error){await client.from('transactions').delete().eq('id',ins.data.id);alert(upd2.error.message);return;}
+  await load();if(typeof refresh==='function')await refresh();
+ }
+ async function unpay(id){
+  const client=typeof db!=='undefined'?db:window.db,r=rows.find(x=>x.id===id);if(!r)return;
+  const up=await client.from('bill_occurrences').update({status:'unpaid',paid_at:null,paid_transaction_id:null}).eq('id',id);
+  if(up.error){alert(up.error.message);return;}
+  if(r.paid_transaction_id){const del=await client.from('transactions').delete().eq('id',r.paid_transaction_id);if(del.error){alert('Plata a fost redeschisă, dar tranzacția nu a putut fi eliminată: '+del.error.message);}}
+  await load();if(typeof refresh==='function')await refresh();
+ }
+ document.addEventListener('DOMContentLoaded',()=>setTimeout(mount,0));
+ const obs=new MutationObserver(()=>{if(document.getElementById('panel-bills')&&!document.getElementById('bill2027Card'))mount();});
+ obs.observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>\`;
+html=html.replace('</body>',bill2027UI+'</body>');
+
 const out=path.join(__dirname,'dist');fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'index.html'),html);fs.writeFileSync(path.join(out,'manifest.webmanifest'),JSON.stringify(appManifest,null,2));fs.writeFileSync(path.join(out,'app-icon.svg'),appIcon);fs.writeFileSync(path.join(out,'sw.js'),swSource);console.log('Sursa restaurata:',html.length,'bytes; PWA activată');
