@@ -81,20 +81,28 @@ if(!html.includes('id="salary-centralizer-mobile"'))html=html.replace('</head>',
 
 html=html.replace("async function markPaid(id){const {error}=await db.from('recurring_bills').update({status:'paid',paid_at:new Date().toISOString()}).eq('id',id);if(error)msg(error.message,true);else{msg('Marcată ca achitată.');await refresh();}}\nasync function markUnpaid(id){const {error}=await db.from('recurring_bills').update({status:'unpaid',paid_at:null}).eq('id',id);if(error)msg(error.message,true);else{msg('Plata a fost redeschisă.');await refresh();}}","async function markPaid(id){\n const bill=bills.find(x=>x.id===id);if(!bill){msg('Factura nu a fost găsită.',true);return;}\n if(bill.paid_transaction_id){msg('Plata este deja înregistrată la cheltuieli.');return;}\n const paidAt=new Date().toISOString();\n const tx={household_id:bill.household_id,account_id:bill.account_id||null,category_id:bill.category_id||null,transaction_type:'expense',amount:Number(bill.amount),transaction_date:paidAt.slice(0,10),description:'Factură: '+bill.name,merchant:bill.name,source:'manual',external_reference:'bill:'+bill.id,notes:'Generată automat la marcarea facturii ca plătită.',created_by:user?.id||null,amount_status:'confirmed'};\n const inserted=await db.from('transactions').insert(tx).select('id').single();\n if(inserted.error){msg('Factura nu a fost înregistrată la cheltuieli: '+inserted.error.message,true);return;}\n const {error}=await db.from('recurring_bills').update({status:'paid',paid_at:paidAt,paid_transaction_id:inserted.data.id}).eq('id',id);\n if(error){await db.from('transactions').delete().eq('id',inserted.data.id);msg('Nu am putut actualiza factura: '+error.message,true);return;}\n msg('Factura a fost plătită și adăugată automat la cheltuielile lunii.');await refresh();\n}\nasync function markUnpaid(id){\n const bill=bills.find(x=>x.id===id);if(!bill){msg('Factura nu a fost găsită.',true);return;}\n const {error}=await db.from('recurring_bills').update({status:'unpaid',paid_at:null,paid_transaction_id:null}).eq('id',id);\n if(error){msg(error.message,true);return;}\n if(bill.paid_transaction_id){\n  const removed=await db.from('transactions').delete().eq('id',bill.paid_transaction_id);\n  if(removed.error){msg('Factura a fost redeschisă, dar cheltuiala asociată nu a putut fi ștearsă: '+removed.error.message,true);await refresh();return;}\n }\n msg('Factura a fost redeschisă, iar cheltuiala asociată a fost eliminată din total.');await refresh();\n}");
 
-// Show manually entered expenses in the bills tab as a second view of the same
-// transaction rows. These are not new bill records and are excluded from bill totals.
-const expenseMirror = `
-function renderManualExpensesInBills(){
- const panel=document.getElementById('panel-bills');if(!panel)return;
- let card=document.getElementById('manual-expenses-mirror');
- if(!card){card=document.createElement('div');card.id='manual-expenses-mirror';card.className='card table-card';panel.appendChild(card);}
- const rows=monthTransactions().filter(t=>t.transaction_type==='expense'&&!String(t.external_reference||'').startsWith('bill:')).sort((a,b)=>String(b.transaction_date).localeCompare(String(a.transaction_date)));
- card.innerHTML='<h3>Cheltuieli înregistrate</h3><p class="subtle">Aceleași înregistrări din tabul Cheltuieli. Nu se adaugă din nou la totalul facturilor.</p><table><thead><tr><th>Data</th><th>Descriere</th><th class="right">Sumă</th></tr></thead><tbody>'+ (rows.map(t=>'<tr><td>'+esc(t.transaction_date)+'</td><td>'+esc(t.description)+'</td><td class="amount">'+money(t.amount)+'</td></tr>').join('')||'<tr><td colspan="3" class="empty">Nu există cheltuieli înregistrate în această lună.</td></tr>')+'</tbody></table>';
-}
-const originalRenderBills=renderBills;
-renderBills=function(){originalRenderBills();renderManualExpensesInBills();};
+// Integrează cheltuielile manuale direct în tabelul principal; fără card separat.
+const unifiedExpenseRows = `
+const baseRenderBills=renderBills;
+renderBills=function(){
+ baseRenderBills();
+ const panel=document.getElementById('panel-bills');
+ if(!panel)return;
+ const table=panel.querySelector('.cols .card table');
+ const tbody=table?.querySelector('tbody');
+ if(!tbody)return;
+ tbody.querySelectorAll('tr[data-manual-expense="1"]').forEach(r=>r.remove());
+ const linked=new Set(bills.map(b=>b.paid_transaction_id).filter(Boolean));
+ const monthRows=monthTransactions().filter(t=>t.transaction_type==='expense'&&!linked.has(t.id)&&!String(t.external_reference||'').startsWith('bill:'));
+ const categoryName=id=>categories.find(c=>c.id===id)?.name||'Altele';
+ const html=monthRows.sort((a,b)=>String(b.transaction_date).localeCompare(String(a.transaction_date))).map(t=>{
+  const date=esc(t.transaction_date||'');
+  return '<tr data-manual-expense="1"><td>'+esc(categoryName(t.category_id))+'</td><td><strong>'+esc(t.description||t.merchant||'Cheltuială')+'</strong></td><td>'+date+'</td><td class="amount">'+money(t.amount)+'</td><td>'+date+'</td><td><span class="pill paid">Plătit</span></td></tr>';
+ }).join('');
+ if(html)tbody.insertAdjacentHTML('beforeend',html);
+};
 `;
-html=html.replace('</script>',expenseMirror+'</script>');
+html=html.replace('</script>',unifiedExpenseRows+'</script>');
 // Un singur registru de cheltuieli: păstrăm facturile și cheltuielile manuale
 // în aceeași filă, iar fila separată Cheltuieli este eliminată din navigare.
 const unifiedExpensesNav = `
