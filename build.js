@@ -95,4 +95,24 @@ const originalRenderBills=renderBills;
 renderBills=function(){originalRenderBills();renderManualExpensesInBills();};
 `;
 html=html.replace('</script>',expenseMirror+'</script>');
+// Un singur registru de cheltuieli: păstrăm facturile și cheltuielile manuale
+// în aceeași filă, iar fila separată Cheltuieli este eliminată din navigare.
+const unifiedExpensesNav = `
+<script id="unified-expenses-navigation">
+document.addEventListener('DOMContentLoaded',()=>{
+ const billsTab=document.querySelector('[data-tab="bills"]');
+ const expensesTab=document.querySelector('[data-tab="expenses"]');
+ const expensesPanel=document.getElementById('panel-expenses');
+ if(billsTab)billsTab.textContent='Cheltuieli';
+ if(expensesTab)expensesTab.remove();
+ if(expensesPanel)expensesPanel.remove();
+ const billsPanel=document.getElementById('panel-bills');
+ if(billsPanel){
+  const heading=billsPanel.querySelector('h2,h3');
+  if(heading && /Facturi|rate/i.test(heading.textContent))heading.textContent='Cheltuieli';
+ }
+});
+</script>`;
+html=html.replace('</body>',unifiedExpensesNav+'</body>');
+
 const out=path.join(__dirname,'dist');fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'index.html'),html);fs.writeFileSync(path.join(out,'manifest.webmanifest'),JSON.stringify(appManifest,null,2));fs.writeFileSync(path.join(out,'app-icon.svg'),appIcon);fs.writeFileSync(path.join(out,'sw.js'),swSource);console.log('Sursa restaurata:',html.length,'bytes; PWA activată');
