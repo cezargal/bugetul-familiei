@@ -206,14 +206,14 @@ const bcrEditPatch = `
        if(!sessionData?.session)throw new Error('Sesiunea a expirat. Autentifică-te din nou.');
        let updatedCount=0;
        // Încercăm întâi funcția RPC securizată.
-       const rpc=await activeClient.rpc('save_recurring_bill_schedule',{p_bill_id:bill.id,p_amount:value,p_due_day:due});
+       const rpc=await activeClient.rpc('save_recurring_bill_schedule',{p_bill_id:bill.id,p_amount:value,p_due_date:dueDate});
        if(!rpc.error&&rpc.data?.ok===true)updatedCount=Number(rpc.data.updated_occurrences||0);
        // Confirmăm citind din nou rândul principal; dacă RPC nu a persistat,
        // folosim actualizarea directă și verificăm fiecare operație.
-       let checkResult=await activeClient.from('recurring_bills').select('amount,due_day').eq('id',bill.id).single();
+       let checkResult=await activeClient.from('recurring_bills').select('amount,due_date,due_day').eq('id',bill.id).single();
        if(checkResult.error)throw checkResult.error;
-       if(!checkResult.data||Number(checkResult.data.amount)!==value||Number(checkResult.data.due_day)!==due){
-        const master=await activeClient.from('recurring_bills').update({amount:value,due_day:due}).eq('id',bill.id).select('id').single();
+       if(!checkResult.data||Number(checkResult.data.amount)!==value||Number(checkResult.data.due_day)!==due||String(checkResult.data.due_date)!==dueDate){
+        const master=await activeClient.from('recurring_bills').update({amount:value,due_date:dueDate,due_day:due}).eq('id',bill.id).select('id').single();
         if(master.error)throw master.error;
         const {data:occRows,error:occReadError}=await activeClient.from('bill_occurrences').select('id,period_month').eq('recurring_bill_id',bill.id).eq('status','unpaid');
         if(occReadError)throw occReadError;
