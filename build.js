@@ -199,13 +199,21 @@ const bcrEditPatch = `
       if(!Number.isFinite(value)||value<=0||!dueDate||!Number.isInteger(due)||due<1||due>31){msg('Verifică suma și data scadenței.',true);return;}
       save.disabled=true;save.textContent='Salvez…';
       try{
-       const {data:result,error}=await client.rpc('save_recurring_bill_schedule',{p_bill_id:bill.id,p_amount:value,p_due_day:due});
+       const activeClient=window.__budgetDb||window.db;
+       if(!activeClient)throw new Error('Conexiunea la baza de date nu este disponibilă. Reîncarcă pagina și încearcă din nou.');
+       const {data:sessionData,error:sessionError}=await activeClient.auth.getSession();
+       if(sessionError)throw sessionError;
+       if(!sessionData?.session)throw new Error('Sesiunea a expirat. Autentifică-te din nou.');
+       const {data:result,error}=await activeClient.rpc('save_recurring_bill_schedule',{p_bill_id:bill.id,p_amount:value,p_due_day:due});
        if(error)throw error;
        if(!result||result.ok!==true)throw new Error('Baza de date nu a confirmat salvarea.');
+       const {data:check,error:checkError}=await activeClient.from('recurring_bills').select('amount,due_day').eq('id',bill.id).single();
+       if(checkError)throw checkError;
+       if(!check||Number(check.amount)!==value||Number(check.due_day)!==due)throw new Error('Salvarea nu a fost confirmată la recitirea bazei de date.');
        bill.amount=value;bill.due_day=due;
-       save.textContent='Salvat';save.disabled=true;
-       const note=document.createElement('span');note.textContent='Salvat: '+result.updated_occurrences+' luni neachitate actualizate.';note.style.color='var(--success,#16845b)';editor.appendChild(note);
-       setTimeout(()=>window.location.reload(),700);
+       save.textContent='Salvat ✓';save.disabled=true;
+       const note=document.createElement('span');note.textContent='Confirmat în baza de date. '+result.updated_occurrences+' scadențe neachitate actualizate.';note.style.color='var(--success,#16845b)';editor.appendChild(note);
+       setTimeout(()=>window.location.reload(),1000);
       }catch(err){
        console.error('Eroare la salvarea plății:',err);
        let note=editor.querySelector('.bill-edit-error');if(!note){note=document.createElement('span');note.className='bill-edit-error';note.style.color='#b42318';editor.appendChild(note);}
