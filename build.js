@@ -189,7 +189,7 @@ const bcrEditPatch = `
      const dayInput=document.createElement('input');dayInput.type='date';dayInput.setAttribute('aria-label','Data scadenței');dayInput.style.width='155px';
      const monthPicker=panel.querySelector('input[type="month"]');
      const selectedMonth=(monthPicker?.value||new Date().toISOString().slice(0,7));
-     const initialDay=Math.min(Number(bill.due_day||15),new Date(Number(selectedMonth.slice(0,4)),Number(selectedMonth.slice(5,7)),0).getDate());
+     const storedDate=String(bill.due_date||'');const storedDay=storedDate.slice(0,7)===selectedMonth?Number(storedDate.slice(8,10)):Number(bill.due_day||15);const initialDay=Math.min(storedDay||15,new Date(Number(selectedMonth.slice(0,4)),Number(selectedMonth.slice(5,7)),0).getDate());
      dayInput.value=selectedMonth+'-'+String(initialDay).padStart(2,'0');
      const save=document.createElement('button');save.type='button';save.textContent='Salvează';save.className='bill-edit-btn';
      const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Anulează';cancel.className='bill-edit-btn';
