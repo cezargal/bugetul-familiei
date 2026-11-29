@@ -157,14 +157,14 @@ const bill2027UI = `
 (()=>{
  const css=document.createElement('style');css.textContent='#bill2027Card{margin-top:14px}#bill2027Card table{width:100%;border-collapse:collapse}#bill2027Card th,#bill2027Card td{padding:8px;border-bottom:1px solid var(--line);text-align:left}#bill2027Card input{max-width:125px;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)}#bill2027Card button{padding:7px 10px;margin:2px}#bill2027Card .b27-actions{white-space:nowrap}@media(max-width:650px){#bill2027Card .b27-table-wrap{overflow-x:auto}#bill2027Card table{min-width:650px}}';document.head.appendChild(css);
  const months=['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie'];
- let selectedMonth='2027-01-01',rows=[];
+ let selectedMonth='2026-01-01',rows=[];
  const money27=n=>new Intl.NumberFormat('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n||0))+' lei';
  const esc27=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function mount(){
   const panel=document.getElementById('panel-bills');if(!panel)return;
   let card=document.getElementById('bill2027Card');if(card)return;
   card=document.createElement('section');card.id='bill2027Card';card.className='card';
-  card.innerHTML='<div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><h3 style="margin:0">Plăți programate – 2027</h3><p class="subtle">Fiecare lună are sume și scadențe independente. Poți modifica orice rând.</p></div><select id="bill27Month" aria-label="Luna 2027">'+months.map((m,i)=>'<option value="2027-'+String(i+1).padStart(2,'0')+'-01">'+m+' 2027</option>').join('')+'</select></div><div id="bill27Totals" class="subtle" style="margin:10px 0"></div><div class="b27-table-wrap"><table><thead><tr><th>Plată</th><th>Scadență</th><th>Sumă (lei)</th><th>Stare</th><th>Acțiuni</th></tr></thead><tbody id="bill27Rows"><tr><td colspan="5">Se încarcă…</td></tr></tbody></table></div>';
+  card.innerHTML='<div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><h3 style="margin:0">Plăți programate – 2026 și 2027</h3><p class="subtle">Fiecare lună are sume și scadențe independente. Poți modifica orice rând.</p></div><select id="bill27Month" aria-label="Luna">'+[2026,2027].map(y=>'<optgroup label="'+y+'">'+months.map((m,i)=>'<option value="'+y+'-'+String(i+1).padStart(2,'0')+'-01">'+m+' '+y+'</option>').join('')+'</optgroup>').join('')+'</select></div><div id="bill27Totals" class="subtle" style="margin:10px 0"></div><div class="b27-table-wrap"><table><thead><tr><th>Plată</th><th>Scadență</th><th>Sumă (lei)</th><th>Stare</th><th>Acțiuni</th></tr></thead><tbody id="bill27Rows"><tr><td colspan="5">Se încarcă…</td></tr></tbody></table></div>';
   panel.appendChild(card);
   document.getElementById('bill27Month').value=selectedMonth;
   document.getElementById('bill27Month').addEventListener('change',e=>{selectedMonth=e.target.value;load();});
