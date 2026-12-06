@@ -33,27 +33,6 @@ function renderManualLedgers(){
   $('manual'+(type==='income'?'Income':'Expense')+'Rows').innerHTML=list.map(t=>'<tr><td>'+esc(t.transaction_date)+'</td><td>'+esc(t.description)+'</td><td class="amount">'+money(t.amount)+'</td></tr>').join('')||'<tr><td colspan="3" class="empty">Nu există înregistrări în această lună.</td></tr>';
  }
 }
-let manualLedgerMonth = dateNow().slice(0,7);
-function renderManualLedgers(){
- for(const type of ['income','expense']){
-  const panelId=type==='income'?'panel-incomes':'panel-expenses';
-  if(!document.getElementById(panelId))continue;
-  const picker=$(type==='income'?'manualLedgerMonthIncome':'manualLedgerMonthExpense');
-  if(picker){
-   if(!picker.value)picker.value=manualLedgerMonth;
-   picker.onchange=()=>{manualLedgerMonth=picker.value||dateNow().slice(0,7);renderManualLedgers();};
-  }
-  const selected=picker?.value||manualLedgerMonth;
-  const rows=(transactions||[]).filter(t=>String(t.transaction_date||'').slice(0,7)===selected);
-  const list=rows.filter(t=>t.transaction_type===type).sort((a,b)=>String(b.transaction_date).localeCompare(String(a.transaction_date)));
-  const total=list.reduce((sum,t)=>sum+Number(t.amount),0);
-  const prefix=type==='income'?'income':'expense';
-  const label=new Date(Number(selected.slice(0,4)),Number(selected.slice(5,7))-1,1).toLocaleDateString('ro-RO',{month:'long',year:'numeric'});
-  $(prefix+'MonthTotal').textContent=money(total);
-  $(prefix+'MonthCount').textContent=list.length+' înregistrări · '+label;
-  $('manual'+(type==='income'?'Income':'Expense')+'Rows').innerHTML=list.map(t=>'<tr><td>'+esc(t.transaction_date)+'</td><td>'+esc(t.description)+'</td><td class="amount">'+money(t.amount)+'</td></tr>').join('')||'<tr><td colspan="3" class="empty">Nu există înregistrări în această lună.</td></tr>';
- }
-}
 function fillManualCategories(){
  const income=$('manualIncomeCategory'),expense=$('manualExpenseCategory');
  if(income)income.innerHTML=categories.filter(c=>c.category_type==='income').map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
