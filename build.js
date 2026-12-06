@@ -244,6 +244,31 @@ const bcrEditPatch = `
      editor.append(amountInput,dayInput,save,cancel);actionCell.appendChild(editor);
     });
     actionCell.appendChild(btn);
+    if(!actionCell.querySelector('.bill-delete-occurrence-btn')){
+     const del=document.createElement('button');del.type='button';del.className='bill-edit-btn bill-delete-occurrence-btn';del.textContent='Șterge luna';del.style.cssText='color:#b42318;border-color:#f3c1bd;background:#fff1f0';
+     del.addEventListener('click',async()=>{
+      const monthPicker=panel.querySelector('input[type="month"]');
+      const month=monthPicker?.value||new Date().toISOString().slice(0,7);
+      if(!confirm('Ștergi doar plata neachitată '+name+' din luna '+month+'? Plata recurentă și celelalte luni rămân păstrate.'))return;
+      del.disabled=true;del.textContent='Se șterge…';
+      try{
+       const activeClient=window.__budgetDb||window.db;
+       if(!activeClient)throw new Error('Conexiunea la baza de date nu este disponibilă.');
+       const {data:occ,error:readError}=await activeClient.from('bill_occurrences').select('id').eq('recurring_bill_id',bill.id).eq('period_month',month+'-01').eq('status','unpaid').limit(1).maybeSingle();
+       if(readError)throw readError;
+       if(!occ?.id)throw new Error('Nu am găsit o plată neachitată pentru această lună. Verifică secțiunea Plăți lunare.');
+       const {error:deleteError}=await activeClient.from('bill_occurrences').delete().eq('id',occ.id).eq('status','unpaid');
+       if(deleteError)throw deleteError;
+       del.textContent='Ștearsă ✓';del.disabled=true;
+       setTimeout(()=>window.location.reload(),500);
+      }catch(err){
+       console.error('Eroare la ștergerea plății lunare:',err);
+       msg('Nu am putut șterge plata: '+(err?.message||String(err)),true);
+       del.disabled=false;del.textContent='Șterge luna';
+      }
+     });
+     actionCell.appendChild(del);
+    }
    });
   }finally{busy=false;}
  }
