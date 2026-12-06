@@ -275,10 +275,20 @@ const monthlyOccurrencesUI = `
   if(error){body.innerHTML='<tr><td colspan="5">Eroare: '+esc(error.message)+'</td></tr>';return;}
   const rows=data||[],total=rows.reduce((s,r)=>s+Number(r.amount||0),0);
   document.getElementById('moTotal').textContent=rows.length+' plăți · Total '+money(total)+' · '+rows.filter(r=>r.status==='unpaid').length+' de achitat';
-  body.innerHTML=rows.map(r=>'<tr data-id="'+r.id+'"><td><strong>'+esc(r.recurring_bills?.name||'Plată')+'</strong></td><td><span class="mo-date-label">'+esc(r.due_date)+'</span><input class="mo-date" type="date" value="'+esc(r.due_date)+'" hidden></td><td><span class="mo-amount-label">'+money(r.amount)+'</span><input class="mo-amount" type="number" min="0.01" step="0.01" value="'+Number(r.amount).toFixed(2)+'" hidden></td><td>'+(r.status==='paid'?'Achitat':'De plată')+'</td><td class="mo-actions"><button class="mo-edit" type="button">Modifică</button><button class="mo-save" type="button" hidden>Salvează</button><button class="mo-cancel" type="button" hidden>Anulează</button></td></tr>').join('')||'<tr><td colspan="5">Nu există plăți pentru luna selectată.</td></tr>';
+  body.innerHTML=rows.map(r=>'<tr data-id="'+r.id+'"><td><strong>'+esc(r.recurring_bills?.name||'Plată')+'</strong></td><td><span class="mo-date-label">'+esc(r.due_date)+'</span><input class="mo-date" type="date" value="'+esc(r.due_date)+'" hidden></td><td><span class="mo-amount-label">'+money(r.amount)+'</span><input class="mo-amount" type="number" min="0.01" step="0.01" value="'+Number(r.amount).toFixed(2)+'" hidden></td><td>'+(r.status==='paid'?'Achitat':'De plată')+'</td><td class="mo-actions"><button class="mo-edit" type="button">Modifică</button><button class="mo-save" type="button" hidden>Salvează</button><button class="mo-cancel" type="button" hidden>Anulează</button><button class="mo-delete" type="button" style="background:#fff1f0;color:#b42318;border:1px solid #f3c1bd">Șterge</button></td></tr>').join('')||'<tr><td colspan="5">Nu există plăți pentru luna selectată.</td></tr>';
   body.querySelectorAll('tr[data-id]').forEach(tr=>{
    tr.querySelector('.mo-edit').onclick=()=>{tr.querySelectorAll('.mo-date,.mo-amount').forEach(x=>x.hidden=false);tr.querySelectorAll('.mo-date-label,.mo-amount-label,.mo-edit').forEach(x=>x.hidden=true);tr.querySelector('.mo-save').hidden=false;tr.querySelector('.mo-cancel').hidden=false;};
    tr.querySelector('.mo-cancel').onclick=load;
+   tr.querySelector('.mo-delete').onclick=async()=>{
+    const name=tr.querySelector('td strong')?.textContent||'această plată';
+    if(!confirm('Ștergi doar înregistrarea „'+name+'” din luna selectată? Furnizorul recurent și celelalte luni rămân neschimbate.'))return;
+    const client=window.__budgetDb||window.db;
+    const btn=tr.querySelector('.mo-delete');btn.disabled=true;btn.textContent='Se șterge…';
+    const {error}=await client.from('bill_occurrences').delete().eq('id',tr.dataset.id).eq('period_month',selected);
+    if(error){btn.disabled=false;btn.textContent='Șterge';msg('Nu am putut șterge plata: '+error.message,true);return;}
+    msg('Înregistrarea lunii a fost ștearsă. Furnizorul recurent a fost păstrat.');
+    await load();
+   };
    tr.querySelector('.mo-save').onclick=async()=>{const amount=Number(tr.querySelector('.mo-amount').value),due_date=tr.querySelector('.mo-date').value;if(!Number.isFinite(amount)||amount<=0||!due_date){msg('Verifică suma și scadența.',true);return;}const client=window.__budgetDb||window.db;const {error}=await client.from('bill_occurrences').update({amount,due_date}).eq('id',tr.dataset.id);if(error){msg('Eroare la salvare: '+error.message,true);return;}msg('Plata lunii a fost modificată.');await load();};
   });
  }
