@@ -31,7 +31,7 @@ function renderManualLedgers(){
   const label=new Date(Number(selected.slice(0,4)),Number(selected.slice(5,7))-1,1).toLocaleDateString('ro-RO',{month:'long',year:'numeric'});
   $(prefix+'MonthTotal').textContent=money(total);
   $(prefix+'MonthCount').textContent=list.length+' înregistrări · '+label;
-  $('manual'+(type==='income'?'Income':'Expense')+'Rows').innerHTML=list.map(t=>'<tr><td>'+esc(t.transaction_date)+'</td><td>'+esc(t.description)+'</td><td>'+esc((accounts||[]).find(a=>a.id===t.account_id)?.name||'—')+'</td><td class="amount">'+money(t.amount)+'</td></tr>').join('')||'<tr><td colspan="3" class="empty">Nu există înregistrări în această lună.</td></tr>';
+  $('manual'+(type==='income'?'Income':'Expense')+'Rows').innerHTML=list.map(t=>'<tr><td>'+esc(t.transaction_date)+'</td><td>'+esc(t.description)+'</td><td>'+esc((accounts||[]).find(a=>a.id===t.account_id)?.name||'—')+'</td><td class="amount">'+money(t.amount)+'</td></tr>').join('')||'<tr><td colspan="4" class="empty">Nu există înregistrări în această lună.</td></tr>';
  }
 }
 function fillManualAccountOptions(){
