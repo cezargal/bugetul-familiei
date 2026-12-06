@@ -12,6 +12,7 @@ const manualMonthPickerCss='<style id="manual-month-picker-css">.manual-month-fi
 if(!html.includes('id="manual-month-picker-css"'))html=html.replace('</head>',manualMonthPickerCss+'</head>');
 
 
+const manualCode = `
 let manualLedgerMonth = dateNow().slice(0,7);
 function renderManualLedgers(){
  for(const type of ['income','expense']){
