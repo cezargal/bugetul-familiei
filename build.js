@@ -2,22 +2,55 @@ const fs=require('fs');const zlib=require('zlib');const path=require('path');con
 html=html.replace('<button data-tab="bills">Facturi și rate</button>','<button data-tab="bills">Facturi și rate</button><button data-tab="incomes">Încasări</button><button data-tab="expenses">Cheltuieli</button>');html=html.replace("active='overview'","active='bills'");
 html=html.replace(/BUGET ACTUALIZAT DIN EXTRASE/gi,"BUGETUL FAMILIEI");html=html.replace("function showApp(){ $('auth').hidden=true;$('app').hidden=false; }","function showApp(){ $('auth').hidden=true;$('app').hidden=false;switchTab('bills'); }");const simplify='<style id="simple-bills-mode">.nav [data-tab]:not([data-tab="bills"]):not([data-tab="incomes"]):not([data-tab="expenses"]){display:none!important}.panel:not(#panel-bills):not(#panel-incomes):not(#panel-expenses){display:none!important}#workspace>.hero,#workspace>.grid,#workspace>.month-health,#workspace>p.subtle{display:none!important}</style>';if(!html.includes('id="simple-bills-mode"'))html=html.replace('</head>',simplify+'</head>');
 // Replace the legacy income and expense ledgers with simple manual-entry forms.
-const incomePanel = `<section id="panel-incomes" class="panel" hidden><div class="section-summary"><div><h3>Încasări</h3><p id="incomeMonthCount" class="subtle"></p></div><strong id="incomeMonthTotal" class="green">0 RON</strong></div><form id="manualIncomeForm" class="card plan-form"><div class="field"><label>Cine încasează</label><select id="manualIncomeCategory" required></select></div><div class="field"><label>Detalii (opțional)</label><input id="manualIncomeDescription" placeholder="Ex.: salariu luna noiembrie"></div><div class="field"><label>Sumă (RON)</label><input id="manualIncomeAmount" type="number" min="0.01" step="0.01" required></div><div class="field"><label>Data încasării</label><input id="manualIncomeDate" type="date" required></div><button type="submit">Adaugă încasarea</button></form><div class="card table-card"><table><thead><tr><th>Data</th><th>Încasare</th><th class="right">Sumă</th></tr></thead><tbody id="manualIncomeRows"></tbody></table></div></section>`;
-const expensePanel = `<section id="panel-expenses" class="panel" hidden><div class="section-summary"><div><h3>Cheltuieli</h3><p id="expenseMonthCount" class="subtle"></p></div><strong id="expenseMonthTotal" class="red">0 RON</strong></div><form id="manualExpenseForm" class="card plan-form"><div class="field"><label>Cheltuială / furnizor</label><input id="manualExpenseDescription" required placeholder="Ex.: YOXO, Orange, combustibil"></div><div class="field"><label>Categorie</label><select id="manualExpenseCategory"></select></div><div class="field"><label>Sumă (RON)</label><input id="manualExpenseAmount" type="number" min="0.01" step="0.01" required></div><div class="field"><label>Data plății</label><input id="manualExpenseDate" type="date" required></div><button type="submit">Adaugă cheltuiala</button></form><div class="card table-card"><table><thead><tr><th>Data</th><th>Cheltuială</th><th class="right">Sumă</th></tr></thead><tbody id="manualExpenseRows"></tbody></table></div></section>`;
+const incomePanel = `<section id="panel-incomes" class="panel" hidden><div class="manual-month-filter"><label for="manualLedgerMonthIncome">Luna afișată</label><input id="manualLedgerMonthIncome" type="month"></div><div class="section-summary"><div><h3>Încasări</h3><p id="incomeMonthCount" class="subtle"></p></div><strong id="incomeMonthTotal" class="green">0 RON</strong></div><form id="manualIncomeForm" class="card plan-form"><div class="field"><label>Cine încasează</label><select id="manualIncomeCategory" required></select></div><div class="field"><label>Detalii (opțional)</label><input id="manualIncomeDescription" placeholder="Ex.: salariu luna noiembrie"></div><div class="field"><label>Sumă (RON)</label><input id="manualIncomeAmount" type="number" min="0.01" step="0.01" required></div><div class="field"><label>Data încasării</label><input id="manualIncomeDate" type="date" required></div><button type="submit">Adaugă încasarea</button></form><div class="card table-card"><table><thead><tr><th>Data</th><th>Încasare</th><th class="right">Sumă</th></tr></thead><tbody id="manualIncomeRows"></tbody></table></div></section>`;
+const expensePanel = `<section id="panel-expenses" class="panel" hidden><div class="manual-month-filter"><label for="manualLedgerMonthExpense">Luna afișată</label><input id="manualLedgerMonthExpense" type="month"></div><div class="section-summary"><div><h3>Cheltuieli</h3><p id="expenseMonthCount" class="subtle"></p></div><strong id="expenseMonthTotal" class="red">0 RON</strong></div><form id="manualExpenseForm" class="card plan-form"><div class="field"><label>Cheltuială / furnizor</label><input id="manualExpenseDescription" required placeholder="Ex.: YOXO, Orange, combustibil"></div><div class="field"><label>Categorie</label><select id="manualExpenseCategory"></select></div><div class="field"><label>Sumă (RON)</label><input id="manualExpenseAmount" type="number" min="0.01" step="0.01" required></div><div class="field"><label>Data plății</label><input id="manualExpenseDate" type="date" required></div><button type="submit">Adaugă cheltuiala</button></form><div class="card table-card"><table><thead><tr><th>Data</th><th>Cheltuială</th><th class="right">Sumă</th></tr></thead><tbody id="manualExpenseRows"></tbody></table></div></section>`;
 html=html.replace(/<section id="panel-expenses" class="panel"[\s\S]*?<\/section>\s*<section id="panel-incomes" class="panel"[\s\S]*?<\/section>/, expensePanel+incomePanel);
 html=html.replace(/<section id="panel-incomes" class="panel"[\s\S]*?<\/section>/, incomePanel);
 html=html.replace(".in('source',['bank_import','meal_card_import'])","");
 html=html.replace("['bank_import','meal_card_import'].includes(t.source)&&String(t.transaction_date)","String(t.transaction_date)");
-const manualCode = `
+const manualMonthPickerCss='<style id="manual-month-picker-css">.manual-month-filter{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}.manual-month-filter label{font-weight:650;color:var(--muted)}.manual-month-filter input{width:100%;max-width:100%;box-sizing:border-box;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);font:inherit}@media(max-width:600px){.manual-month-filter{margin:0 0 10px}.manual-month-filter input{font-size:16px;min-height:50px}}</style>';
+if(!html.includes('id="manual-month-picker-css"'))html=html.replace('</head>',manualMonthPickerCss+'</head>');
+
+
+let manualLedgerMonth = dateNow().slice(0,7);
 function renderManualLedgers(){
- const rows=monthTransactions();
  for(const type of ['income','expense']){
-  if(!document.getElementById(type==='income'?'panel-incomes':'panel-expenses'))continue;
+  const panelId=type==='income'?'panel-incomes':'panel-expenses';
+  if(!document.getElementById(panelId))continue;
+  const picker=$(type==='income'?'manualLedgerMonthIncome':'manualLedgerMonthExpense');
+  if(picker){
+   if(!picker.value)picker.value=manualLedgerMonth;
+   picker.onchange=()=>{manualLedgerMonth=picker.value||dateNow().slice(0,7);renderManualLedgers();};
+  }
+  const selected=picker?.value||manualLedgerMonth;
+  const rows=(transactions||[]).filter(t=>String(t.transaction_date||'').slice(0,7)===selected);
   const list=rows.filter(t=>t.transaction_type===type).sort((a,b)=>String(b.transaction_date).localeCompare(String(a.transaction_date)));
   const total=list.reduce((sum,t)=>sum+Number(t.amount),0);
   const prefix=type==='income'?'income':'expense';
+  const label=new Date(Number(selected.slice(0,4)),Number(selected.slice(5,7))-1,1).toLocaleDateString('ro-RO',{month:'long',year:'numeric'});
   $(prefix+'MonthTotal').textContent=money(total);
-  $(prefix+'MonthCount').textContent=list.length+' înregistrări · '+monthLabel();
+  $(prefix+'MonthCount').textContent=list.length+' înregistrări · '+label;
+  $('manual'+(type==='income'?'Income':'Expense')+'Rows').innerHTML=list.map(t=>'<tr><td>'+esc(t.transaction_date)+'</td><td>'+esc(t.description)+'</td><td class="amount">'+money(t.amount)+'</td></tr>').join('')||'<tr><td colspan="3" class="empty">Nu există înregistrări în această lună.</td></tr>';
+ }
+}
+let manualLedgerMonth = dateNow().slice(0,7);
+function renderManualLedgers(){
+ for(const type of ['income','expense']){
+  const panelId=type==='income'?'panel-incomes':'panel-expenses';
+  if(!document.getElementById(panelId))continue;
+  const picker=$(type==='income'?'manualLedgerMonthIncome':'manualLedgerMonthExpense');
+  if(picker){
+   if(!picker.value)picker.value=manualLedgerMonth;
+   picker.onchange=()=>{manualLedgerMonth=picker.value||dateNow().slice(0,7);renderManualLedgers();};
+  }
+  const selected=picker?.value||manualLedgerMonth;
+  const rows=(transactions||[]).filter(t=>String(t.transaction_date||'').slice(0,7)===selected);
+  const list=rows.filter(t=>t.transaction_type===type).sort((a,b)=>String(b.transaction_date).localeCompare(String(a.transaction_date)));
+  const total=list.reduce((sum,t)=>sum+Number(t.amount),0);
+  const prefix=type==='income'?'income':'expense';
+  const label=new Date(Number(selected.slice(0,4)),Number(selected.slice(5,7))-1,1).toLocaleDateString('ro-RO',{month:'long',year:'numeric'});
+  $(prefix+'MonthTotal').textContent=money(total);
+  $(prefix+'MonthCount').textContent=list.length+' înregistrări · '+label;
   $('manual'+(type==='income'?'Income':'Expense')+'Rows').innerHTML=list.map(t=>'<tr><td>'+esc(t.transaction_date)+'</td><td>'+esc(t.description)+'</td><td class="amount">'+money(t.amount)+'</td></tr>').join('')||'<tr><td colspan="3" class="empty">Nu există înregistrări în această lună.</td></tr>';
  }
 }
