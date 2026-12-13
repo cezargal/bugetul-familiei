@@ -245,26 +245,26 @@ if(!html.includes('id="family-friendly-layout"'))html=html.replace('</head>',fam
 
 const ourVisualIdentity = `
 <style id="our-family-visual-identity">
-:root{--family-forest:#183a32;--family-forest-2:#244d42;--family-gold:#e8bd62;--family-paper:#f5f6f2;--family-ink:#1d2b27;--family-muted:#718078}
+:root{--family-forest:#123b66;--family-forest-2:#18558a;--family-gold:#2587d8;--family-paper:#f3f5f8;--family-ink:#17212b;--family-muted:#687786}
 body{background:var(--family-paper)!important;color:var(--family-ink)!important}
 #app,#workspace{max-width:1220px!important}
-#familyDashboardIntro{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:20px;margin:12px 0 16px;padding:24px 28px;border-radius:22px;background:linear-gradient(115deg,var(--family-forest),var(--family-forest-2));color:#fff;box-shadow:0 12px 28px #183a3224}
+#familyDashboardIntro{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:20px;margin:12px 0 16px;padding:24px 28px;border-radius:22px;background:linear-gradient(115deg,var(--family-forest),var(--family-forest-2));color:#fff;box-shadow:0 12px 28px #123b6624}
 #familyDashboardIntro:after{content:"";position:absolute;z-index:-1;width:240px;height:240px;right:-65px;top:-125px;border:1px solid #ffffff20;border-radius:50%;box-shadow:0 0 0 28px #ffffff08,0 0 0 58px #ffffff06}
-#familyDashboardIntro .fdi-kicker{display:flex;align-items:center;gap:8px;margin:0 0 7px;color:#f0d18c;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
-#familyDashboardIntro .fdi-dot{width:7px;height:7px;border-radius:50%;background:var(--family-gold);box-shadow:0 0 0 4px #e8bd6225}
+#familyDashboardIntro .fdi-kicker{display:flex;align-items:center;gap:8px;margin:0 0 7px;color:#a9d8ff;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+#familyDashboardIntro .fdi-dot{width:7px;height:7px;border-radius:50%;background:var(--family-gold);box-shadow:0 0 0 4px #2587d825}
 #familyDashboardIntro h1{margin:0!important;color:#fff!important;font-size:clamp(23px,3vw,31px)!important;font-weight:750!important;letter-spacing:-.04em!important;line-height:1.15}
 #familyDashboardIntro .fdi-sub{margin:8px 0 0;color:#e0e9e3;font-size:14px;max-width:560px}
 #familyDashboardIntro .fdi-date{flex:0 0 auto;padding:10px 14px;border:1px solid #ffffff30;border-radius:13px;background:#ffffff10;color:#fff;font-size:13px;font-weight:650}
-.nav{border:1px solid #e3e9e3!important;background:#fff!important;box-shadow:0 5px 18px #183a3209!important}
+.nav{border:1px solid #e3e9e3!important;background:#fff!important;box-shadow:0 5px 18px #123b6609!important}
 .nav [data-tab]{color:#53645c!important;background:transparent!important;border:1px solid transparent!important}
-.nav [data-tab].active,.nav [data-tab][aria-current="page"]{background:var(--family-forest)!important;color:#fff!important;border-color:var(--family-forest)!important;box-shadow:0 4px 10px #183a3225!important}
+.nav [data-tab].active,.nav [data-tab][aria-current="page"]{background:var(--family-forest)!important;color:#fff!important;border-color:var(--family-forest)!important;box-shadow:0 4px 10px #123b6625!important}
 .panel h2,.panel h3{color:var(--family-forest)!important}
-.card,.table-card,#panel-report .mr-card,#panel-report .mr-list,#panel-report .mr-available{background:#fff!important;border:1px solid #e5eae4!important;box-shadow:0 5px 20px #1c332508!important;border-radius:17px!important}
+.card,.table-card,#panel-report .mr-card,#panel-report .mr-list,#panel-report .mr-available{background:#fff!important;border:1px solid #e5eae4!important;box-shadow:0 5px 20px #123b6608!important;border-radius:17px!important}
 .plan-form{border-top:3px solid var(--family-gold)!important}
 input,select,textarea{background:#fff!important;border-color:#dce4dc!important;color:var(--family-ink)!important}
 button[type=submit],.primary,.btn-primary{background:var(--family-forest)!important;color:#fff!important;border:1px solid var(--family-forest)!important}
 button[type=submit]:hover,.primary:hover,.btn-primary:hover{background:var(--family-forest-2)!important}
-table thead th{background:#f1f5f0!important;color:#52665a!important;font-size:11px!important;letter-spacing:.04em;text-transform:uppercase}
+table thead th{background:#f1f5f0!important;color:#465b70!important;font-size:11px!important;letter-spacing:.04em;text-transform:uppercase}
 table tbody tr:hover{background:#f7faf6!important}
 .green{color:#23734e!important}.red{color:#b64b42!important}
 #notice{border:1px solid #e5eae4!important;background:#fff!important}
