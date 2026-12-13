@@ -176,6 +176,72 @@ html=html.replace('</body>',unifiedExpensesNav+'</body>');
 
 
 // Tabelul separat de plăți programate a fost eliminat; ratele rămân în lista principală.
+const familyFriendlyCss='<style id="family-friendly-layout">
+:root{--ui-radius:16px}
+body{background:var(--bg,#f4f6f8);color:var(--text,#182230);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#app{max-width:1180px!important;margin:0 auto!important}
+#workspace{max-width:1180px!important;margin:0 auto!important}
+.nav{display:flex!important;gap:8px!important;flex-wrap:wrap!important;padding:8px!important;margin:12px 0 18px!important;border:1px solid var(--line,#e3e7ed)!important;border-radius:16px!important;background:var(--card,#fff)!important}
+.nav [data-tab]{border-radius:12px!important;padding:11px 15px!important;font-weight:650!important;min-height:44px!important;transition:background .15s ease,transform .15s ease}
+.nav [data-tab].active,.nav [data-tab][aria-current="page"]{background:var(--accent,#183a32)!important;color:#fff!important;box-shadow:0 3px 10px #00000012!important}
+.panel{animation:panelIn .18s ease both}
+@keyframes panelIn{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:none}}
+.card,.table-card,.mr-card,.mr-list,.mr-available{border-radius:16px!important;border:1px solid var(--line,#e3e7ed)!important;box-shadow:0 3px 14px #16202b08!important;background:var(--card,#fff)!important}
+h1,h2,h3,h4{letter-spacing:-.02em}
+h2{font-size:clamp(20px,3vw,26px)!important;margin:8px 0 14px!important}
+h3{font-size:18px!important}
+label{font-weight:650!important;color:var(--text,#182230)!important}
+input,select,textarea{min-height:46px!important;border:1px solid var(--line,#d9dee7)!important;border-radius:11px!important;padding:10px 12px!important;font:inherit!important;max-width:100%;box-sizing:border-box}
+input:focus,select:focus,textarea:focus{outline:3px solid #2b806b25!important;border-color:#2b806b!important}
+button{border-radius:11px!important;min-height:44px!important;font-weight:650!important;cursor:pointer}
+button:active{transform:scale(.98)}
+.plan-form{gap:12px!important}
+.plan-form button[type=submit],form button[type=submit]{min-height:48px!important;font-size:15px!important}
+.section-summary{margin:12px 0 16px!important}
+#notice{border-radius:12px!important}
+#panel-report{border-radius:16px!important}
+#panel-report .mr-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#panel-report .mr-card strong{font-size:clamp(19px,3vw,25px)!important}
+#panel-report .mr-available{margin:12px 0!important}
+#panel-report .mr-controls{justify-content:flex-start!important}
+#panel-report .mr-controls button{min-height:44px!important}
+@media(max-width:700px){
+ body{font-size:15px!important;line-height:1.45!important}
+ #app,#workspace{padding:10px!important}
+ .top{position:relative!important;align-items:center!important}
+ .nav{position:sticky!important;top:0!important;z-index:40!important;flex-wrap:nowrap!important;overflow-x:auto!important;overscroll-behavior-x:contain!important;scrollbar-width:none!important;white-space:nowrap!important;margin:8px -2px 14px!important;padding:7px!important;box-shadow:0 4px 14px #0000000c!important}
+ .nav::-webkit-scrollbar{display:none}
+ .nav [data-tab]{flex:0 0 auto!important;padding:10px 13px!important;font-size:13px!important}
+ .panel{min-width:0!important}
+ .cols{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+ .card,.table-card{padding:14px!important;margin-bottom:10px!important}
+ .plan-form{grid-template-columns:minmax(0,1fr)!important;gap:11px!important;padding:14px!important}
+ .plan-form .field,.plan-form .field:first-child{grid-column:1!important;width:100%!important}
+ .plan-form label{font-size:13px!important;margin-bottom:5px!important}
+ .plan-form input,.plan-form select,.plan-form button{width:100%!important;min-height:48px!important;font-size:16px!important}
+ .section-summary{grid-template-columns:minmax(0,1fr) auto!important}
+ .section-summary>strong{font-size:20px!important}
+ .manual-month-filter input{min-height:48px!important;font-size:16px!important}
+ #panel-incomes .table-card,#panel-expenses .table-card{overflow:visible!important}
+ #panel-incomes table,#panel-expenses table{min-width:0!important;width:100%!important;display:block!important}
+ #panel-incomes thead,#panel-expenses thead{display:none!important}
+ #panel-incomes tbody,#panel-expenses tbody{display:grid!important;gap:8px!important}
+ #panel-incomes tbody tr,#panel-expenses tbody tr{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:4px 10px!important;padding:11px!important;border:1px solid var(--line)!important;border-radius:12px!important;background:var(--card)!important}
+ #panel-incomes tbody td,#panel-expenses tbody td{display:block!important;border:0!important;padding:2px!important;white-space:normal!important;min-width:0!important}
+ #panel-incomes tbody td:last-child,#panel-expenses tbody td:last-child{text-align:right!important;font-weight:750!important}
+ #panel-report{padding:12px!important}
+ #panel-report .mr-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ #panel-report .mr-card,#panel-report .mr-list,#panel-report .mr-available{padding:11px!important}
+ #panel-report .mr-columns{grid-template-columns:1fr!important}
+ #panel-report .mr-controls{display:grid!important;grid-template-columns:1fr 1fr!important;width:100%!important}
+ #panel-report .mr-controls select,#panel-report .mr-controls input{grid-column:1/-1!important;width:100%!important}
+ #panel-report .mr-table{font-size:11px!important}
+ #panel-report .mr-table th,#panel-report .mr-table td{padding:7px 4px!important;white-space:normal!important}
+ button{min-height:46px!important}
+}
+@media(max-width:380px){#panel-report .mr-grid{grid-template-columns:1fr 1fr!important}.nav [data-tab]{padding:9px 10px!important;font-size:12px!important}}
+</style>';
+if(!html.includes('id="family-friendly-layout"'))html=html.replace('</head>',familyFriendlyCss+'</head>');
 const mobileBillsLayoutFix='<style id="mobile-bills-layout-fix">@media(max-width:600px){#panel-bills .cols>.card:first-child{overflow:visible!important}#panel-bills .cols>.card:first-child>div[style*="overflow-x:auto"]{overflow:visible!important}#panel-bills table{width:100%!important;min-width:0!important;table-layout:fixed!important}#panel-bills table tbody tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:3px 8px!important;padding:12px 2px!important}#panel-bills table tbody td:nth-child(2){grid-column:1!important;grid-row:1!important;overflow-wrap:anywhere!important}#panel-bills table tbody td:nth-child(3){grid-column:2!important;grid-row:1!important;text-align:right!important}#panel-bills table tbody td:nth-child(4){grid-column:1/-1!important;grid-row:2!important;text-align:left!important;font-size:15px!important;font-weight:750!important;padding-top:4px!important}#panel-bills table tbody td:nth-child(6){grid-column:1/-1!important;grid-row:3!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important;justify-content:stretch!important;gap:6px!important;padding:7px 0 2px!important}#panel-bills table tbody td:nth-child(6) .pill{grid-column:1/-1!important;justify-self:start!important;width:max-content!important}#panel-bills table tbody td:nth-child(6) button{width:100%!important;max-width:100%!important;min-width:0!important;min-height:40px!important;margin:0!important;padding:7px 5px!important;white-space:normal!important;overflow-wrap:anywhere!important;font-size:12px!important;line-height:1.2!important;box-sizing:border-box!important}#panel-bills table tbody td.empty{grid-column:1/-1!important}}@media(max-width:380px){#panel-bills table tbody td:nth-child(6){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}#panel-bills table tbody td:nth-child(6) button{font-size:11px!important;padding:6px 3px!important}}@media(min-width:601px){#panel-bills table{min-width:0}}</style>';
 if(!html.includes('id="mobile-bills-layout-fix"'))html=html.replace('</head>',mobileBillsLayoutFix+'</head>');
 
