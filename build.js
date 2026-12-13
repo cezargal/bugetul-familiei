@@ -317,6 +317,13 @@ const familyDashboard = `
 #panel-dashboard .fd-empty{padding:12px 0;color:#758294;font-size:13px}
 #panel-dashboard .fd-progress{height:8px;border-radius:20px;background:#edf1f5;overflow:hidden;margin-top:8px}
 #panel-dashboard .fd-progress span{display:block;height:100%;background:#2587d8;border-radius:20px}
+#panel-dashboard .fd-bar-row{display:grid;grid-template-columns:78px minmax(0,1fr) 92px;gap:8px;align-items:center;margin:11px 0;font-size:12px}
+#panel-dashboard .fd-bar-track{height:10px;border-radius:20px;background:#edf1f5;overflow:hidden}
+#panel-dashboard .fd-bar-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#2587d8,#123b66)}
+#panel-dashboard .fd-cat-row{margin:11px 0}
+#panel-dashboard .fd-cat-head{display:flex;justify-content:space-between;gap:8px;font-size:12px;margin-bottom:5px}
+#panel-dashboard .fd-cat-head strong{white-space:nowrap}
+
 @media(max-width:760px){#panel-dashboard .fd-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#panel-dashboard .fd-grid{grid-template-columns:1fr}#panel-dashboard .fd-welcome{padding:16px;align-items:flex-start;flex-direction:column}}
 @media(max-width:390px){#panel-dashboard .fd-kpi{padding:12px}#panel-dashboard .fd-kpi strong{font-size:16px}#panel-dashboard .fd-actions{grid-template-columns:1fr}}
 </style>
@@ -340,6 +347,10 @@ const familyDashboard = `
  <div class="fd-grid" style="margin-top:13px">
   <div class="fd-card"><h3>Următoarele facturi</h3><div id="fdUpcoming" class="fd-empty">Se încarcă…</div></div>
   <div class="fd-card"><h3>Despre soldul disponibil</h3><p class="fd-muted" style="font-size:13px;line-height:1.6">Soldul disponibil include doar veniturile încasate și cheltuielile plătite. Facturile neachitate sunt afișate separat și nu reduc soldul până când nu sunt marcate ca plătite.</p><button id="fdRefresh" type="button">Actualizează situația</button></div>
+ </div>
+ <div class="fd-grid" style="margin-top:13px">
+  <div class="fd-card"><h3>Evoluția cheltuielilor · ultimele 6 luni</h3><div id="fdTrend" class="fd-empty">Se încarcă evoluția…</div></div>
+  <div class="fd-card"><h3>Cheltuieli pe categorii · luna curentă</h3><div id="fdCategories" class="fd-empty">Se încarcă categoriile…</div></div>
  </div>
 </section>
 <script id="family-dashboard-script">
@@ -371,12 +382,14 @@ const familyDashboard = `
   try{
    const db=window.__budgetDb||window.db;if(!db)throw new Error('Conexiunea la baza de date nu este disponibilă.');
    const start=month+'-01',p=month.split('-').map(Number),end=new Date(p[0],p[1],1).getFullYear()+'-'+String(new Date(p[0],p[1],1).getMonth()+1).padStart(2,'0')+'-01';
+   const sixStart=new Date(now.getFullYear(),now.getMonth()-5,1);
+   const sixStartKey=sixStart.getFullYear()+'-'+String(sixStart.getMonth()+1).padStart(2,'0')+'-01';
    const [tr,br]=await Promise.all([
-    db.from('transactions').select('amount,transaction_type,transaction_date,description').gte('transaction_date',start).lt('transaction_date',end),
+    db.from('transactions').select('amount,transaction_type,transaction_date,description,category_id').gte('transaction_date',sixStartKey).lt('transaction_date',end),
     db.from('recurring_bills').select('id,name,amount,due_date,status').gte('due_date',start).lt('due_date',end).order('due_date')
    ]);
    if(tr.error)throw tr.error;if(br.error)throw br.error;
-   const tx=tr.data||[],bills=br.data||[],unpaid=bills.filter(b=>b.status==='unpaid');
+   const allTx=tr.data||[],tx=allTx.filter(t=>String(t.transaction_date||'')>=start),bills=br.data||[],unpaid=bills.filter(b=>b.status==='unpaid');
    const income=tx.filter(t=>t.transaction_type==='income').reduce((s,t)=>s+Number(t.amount||0),0);
    const paid=tx.filter(t=>t.transaction_type==='expense'&&!unpaid.some(b=>{const n=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');return n(t.description).includes(n(b.name))||n(b.name).includes(n(t.description));})).reduce((s,t)=>s+Number(t.amount||0),0);
    const due=unpaid.reduce((s,b)=>s+Number(b.amount||0),0),available=income-paid;
@@ -384,6 +397,14 @@ const familyDashboard = `
    $('fdMonthSummary').innerHTML='<div class="fd-line"><span>Înregistrări de venit</span><strong>'+tx.filter(t=>t.transaction_type==='income').length+'</strong></div><div class="fd-line"><span>Plăți efectuate</span><strong>'+money(paid)+'</strong></div><div class="fd-line"><span>Obligații neachitate</span><strong>'+unpaid.length+' · '+money(due)+'</strong></div>';
    const ratio=income>0?Math.min(100,paid/income*100):0;$('fdSpendProgress').style.width=ratio+'%';$('fdSpendCaption').textContent=income>0?Math.round(ratio)+'% din veniturile încasate au fost cheltuite.':'Nu există venituri înregistrate în această lună.';
    $('fdUpcoming').innerHTML=unpaid.length?unpaid.sort((a,b)=>String(a.due_date).localeCompare(String(b.due_date))).slice(0,5).map(b=>'<div class="fd-line"><span>'+esc(b.name)+'<br><small class="fd-muted">'+esc(b.due_date||'Fără scadență')+'</small></span><strong>'+money(b.amount)+'</strong></div>').join(''):'<div class="fd-empty">Nu ai facturi neachitate în această lună.</div>';
+   const months=Array.from({length:6},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-5+i,1);const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');const value=allTx.filter(t=>String(t.transaction_date||'').slice(0,7)===key&&t.transaction_type==='expense').reduce((s,t)=>s+Number(t.amount||0),0);return {label:d.toLocaleDateString('ro-RO',{month:'short'}),value};});
+   const maxMonth=Math.max(1,...months.map(m=>m.value));
+   $('fdTrend').innerHTML=months.map(m=>'<div class="fd-bar-row"><span>'+esc(m.label)+'</span><div class="fd-bar-track"><div class="fd-bar-fill" style="width:'+Math.round(m.value/maxMonth*100)+'%"></div></div><strong style="text-align:right">'+money(m.value)+'</strong></div>').join('');
+   const categoryTotals={};
+   tx.filter(t=>t.transaction_type==='expense').forEach(t=>{const key=t.category_id||'none';categoryTotals[key]=(categoryTotals[key]||0)+Number(t.amount||0);});
+   const categoryList=Object.entries(categoryTotals).map(([id,value])=>({name:id==='none'?'Fără categorie':((window.categories||[]).find(x=>x.id===id)?.name||'Altele'),value})).sort((a,b)=>b.value-a.value).slice(0,6);
+   const categoryMax=Math.max(1,...categoryList.map(x=>x.value));
+   $('fdCategories').innerHTML=categoryList.length?categoryList.map(x=>'<div class="fd-cat-row"><div class="fd-cat-head"><span>'+esc(x.name)+'</span><strong>'+money(x.value)+'</strong></div><div class="fd-bar-track"><div class="fd-bar-fill" style="width:'+Math.round(x.value/categoryMax*100)+'%"></div></div></div>').join(''):'<div class="fd-empty">Nu există cheltuieli înregistrate în luna aceasta.</div>';
   }catch(e){$('fdMonthSummary').textContent='Nu am putut încărca situația: '+(e.message||e);$('fdUpcoming').textContent='Verifică conexiunea și încearcă din nou.';}
   finally{loading=false;}
  }
