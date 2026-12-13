@@ -15,6 +15,7 @@ if(!html.includes('id="manual-month-picker-css"'))html=html.replace('</head>',ma
 const manualCode = `
 let manualLedgerMonth = dateNow().slice(0,7);
 function renderManualLedgers(){
+ fillManualCategories();
  for(const type of ['income','expense']){
   const panelId=type==='income'?'panel-incomes':'panel-expenses';
   if(!document.getElementById(panelId))continue;
@@ -45,7 +46,7 @@ function fillManualAccountOptions(){
 }
 function fillManualCategories(){
  const income=$('manualIncomeCategory'),expense=$('manualExpenseCategory');
- if(income)income.innerHTML=categories.filter(c=>c.category_type==='income').map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
+ if(income){const selected=income.value;const options=categories.filter(c=>c.category_type==='income');income.innerHTML='<option value="">Alege cine încasează</option>'+options.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');if(selected)income.value=selected;}
  if(expense)expense.innerHTML='<option value="">Fără categorie</option>'+categories.filter(c=>c.category_type==='expense').map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
 }
 async function saveManualLedger(type,e){
