@@ -242,6 +242,56 @@ button:active{transform:scale(.98)}
 @media(max-width:380px){#panel-report .mr-grid{grid-template-columns:1fr 1fr!important}.nav [data-tab]{padding:9px 10px!important;font-size:12px!important}}
 </style>`;
 if(!html.includes('id="family-friendly-layout"'))html=html.replace('</head>',familyFriendlyCss+'</head>');
+
+const ourVisualIdentity = `
+<style id="our-family-visual-identity">
+:root{--family-forest:#183a32;--family-forest-2:#244d42;--family-gold:#e8bd62;--family-paper:#f5f6f2;--family-ink:#1d2b27;--family-muted:#718078}
+body{background:var(--family-paper)!important;color:var(--family-ink)!important}
+#app,#workspace{max-width:1220px!important}
+#familyDashboardIntro{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:20px;margin:12px 0 16px;padding:24px 28px;border-radius:22px;background:linear-gradient(115deg,var(--family-forest),var(--family-forest-2));color:#fff;box-shadow:0 12px 28px #183a3224}
+#familyDashboardIntro:after{content:"";position:absolute;z-index:-1;width:240px;height:240px;right:-65px;top:-125px;border:1px solid #ffffff20;border-radius:50%;box-shadow:0 0 0 28px #ffffff08,0 0 0 58px #ffffff06}
+#familyDashboardIntro .fdi-kicker{display:flex;align-items:center;gap:8px;margin:0 0 7px;color:#f0d18c;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+#familyDashboardIntro .fdi-dot{width:7px;height:7px;border-radius:50%;background:var(--family-gold);box-shadow:0 0 0 4px #e8bd6225}
+#familyDashboardIntro h1{margin:0!important;color:#fff!important;font-size:clamp(23px,3vw,31px)!important;font-weight:750!important;letter-spacing:-.04em!important;line-height:1.15}
+#familyDashboardIntro .fdi-sub{margin:8px 0 0;color:#e0e9e3;font-size:14px;max-width:560px}
+#familyDashboardIntro .fdi-date{flex:0 0 auto;padding:10px 14px;border:1px solid #ffffff30;border-radius:13px;background:#ffffff10;color:#fff;font-size:13px;font-weight:650}
+.nav{border:1px solid #e3e9e3!important;background:#fff!important;box-shadow:0 5px 18px #183a3209!important}
+.nav [data-tab]{color:#53645c!important;background:transparent!important;border:1px solid transparent!important}
+.nav [data-tab].active,.nav [data-tab][aria-current="page"]{background:var(--family-forest)!important;color:#fff!important;border-color:var(--family-forest)!important;box-shadow:0 4px 10px #183a3225!important}
+.panel h2,.panel h3{color:var(--family-forest)!important}
+.card,.table-card,#panel-report .mr-card,#panel-report .mr-list,#panel-report .mr-available{background:#fff!important;border:1px solid #e5eae4!important;box-shadow:0 5px 20px #1c332508!important;border-radius:17px!important}
+.plan-form{border-top:3px solid var(--family-gold)!important}
+input,select,textarea{background:#fff!important;border-color:#dce4dc!important;color:var(--family-ink)!important}
+button[type=submit],.primary,.btn-primary{background:var(--family-forest)!important;color:#fff!important;border:1px solid var(--family-forest)!important}
+button[type=submit]:hover,.primary:hover,.btn-primary:hover{background:var(--family-forest-2)!important}
+table thead th{background:#f1f5f0!important;color:#52665a!important;font-size:11px!important;letter-spacing:.04em;text-transform:uppercase}
+table tbody tr:hover{background:#f7faf6!important}
+.green{color:#23734e!important}.red{color:#b64b42!important}
+#notice{border:1px solid #e5eae4!important;background:#fff!important}
+@media(max-width:700px){
+ #familyDashboardIntro{margin:8px 0 12px;padding:18px 17px;border-radius:17px;align-items:flex-start;flex-direction:column;gap:12px}
+ #familyDashboardIntro .fdi-date{padding:7px 10px;font-size:12px}
+ #familyDashboardIntro .fdi-sub{font-size:13px}
+}
+</style>
+<script id="family-dashboard-intro">
+(()=>{
+ function mount(){
+  const workspace=document.getElementById('workspace')||document.getElementById('app');
+  if(!workspace||document.getElementById('familyDashboardIntro'))return;
+  const nav=workspace.querySelector('.nav');
+  if(!nav)return;
+  const intro=document.createElement('section');intro.id='familyDashboardIntro';
+  const date=new Intl.DateTimeFormat('ro-RO',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
+  intro.innerHTML='<div><p class="fdi-kicker"><span class="fdi-dot"></span> ORGANIZARE FINANCIARĂ</p><h1>Bugetul Familiei</h1><p class="fdi-sub">Toate veniturile, cheltuielile și planurile casei, într-un singur loc.</p></div><div class="fdi-date">'+date+'</div>';
+  nav.insertAdjacentElement('beforebegin',intro);
+ }
+ document.addEventListener('DOMContentLoaded',mount);
+ window.addEventListener('load',mount);
+})();
+</script>`;
+if(!html.includes('id="our-family-visual-identity"'))html=html.replace('</body>',ourVisualIdentity+'</body>');
+
 const mobileBillsLayoutFix='<style id="mobile-bills-layout-fix">@media(max-width:600px){#panel-bills .cols>.card:first-child{overflow:visible!important}#panel-bills .cols>.card:first-child>div[style*="overflow-x:auto"]{overflow:visible!important}#panel-bills table{width:100%!important;min-width:0!important;table-layout:fixed!important}#panel-bills table tbody tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:3px 8px!important;padding:12px 2px!important}#panel-bills table tbody td:nth-child(2){grid-column:1!important;grid-row:1!important;overflow-wrap:anywhere!important}#panel-bills table tbody td:nth-child(3){grid-column:2!important;grid-row:1!important;text-align:right!important}#panel-bills table tbody td:nth-child(4){grid-column:1/-1!important;grid-row:2!important;text-align:left!important;font-size:15px!important;font-weight:750!important;padding-top:4px!important}#panel-bills table tbody td:nth-child(6){grid-column:1/-1!important;grid-row:3!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important;justify-content:stretch!important;gap:6px!important;padding:7px 0 2px!important}#panel-bills table tbody td:nth-child(6) .pill{grid-column:1/-1!important;justify-self:start!important;width:max-content!important}#panel-bills table tbody td:nth-child(6) button{width:100%!important;max-width:100%!important;min-width:0!important;min-height:40px!important;margin:0!important;padding:7px 5px!important;white-space:normal!important;overflow-wrap:anywhere!important;font-size:12px!important;line-height:1.2!important;box-sizing:border-box!important}#panel-bills table tbody td.empty{grid-column:1/-1!important}}@media(max-width:380px){#panel-bills table tbody td:nth-child(6){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}#panel-bills table tbody td:nth-child(6) button{font-size:11px!important;padding:6px 3px!important}}@media(min-width:601px){#panel-bills table{min-width:0}}</style>';
 if(!html.includes('id="mobile-bills-layout-fix"'))html=html.replace('</head>',mobileBillsLayoutFix+'</head>');
 
