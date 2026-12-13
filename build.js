@@ -1,6 +1,6 @@
 const fs=require('fs');const zlib=require('zlib');const path=require('path');const dir=path.join(__dirname,'.source-parts');const parts=fs.readdirSync(dir).filter(x=>x.startsWith('part-')&&x.endsWith('.txt')).sort();if(parts.length!==25)throw new Error('Sursa incompleta: '+parts.length+'/25');const compressed=Buffer.from(parts.map(x=>fs.readFileSync(path.join(dir,x),'utf8')).join(''),'base64');let html=zlib.gunzipSync(compressed).toString('utf8');const nav='data-tab="accounts">Conturi și carduri</button>';if(!html.includes(nav))throw new Error('Nu am găsit poziția pentru meniul Facturi și rate');if(!html.includes('data-tab="bills"'))html=html.replace(nav,nav+'<button data-tab="bills">Facturi și rate</button><button data-tab="report">Raport lunar</button>');
 html=html.replace('<button data-tab="bills">Facturi și rate</button>','<button data-tab="bills">Facturi și rate</button><button data-tab="incomes">Încasări</button><button data-tab="expenses">Cheltuieli</button>');html=html.replace("active='overview'","active='bills'");
-html=html.replace(/BUGET ACTUALIZAT DIN EXTRASE/gi,"BUGETUL FAMILIEI");html=html.replace("function showApp(){ $('auth').hidden=true;$('app').hidden=false; }","function showApp(){ $('auth').hidden=true;$('app').hidden=false;switchTab('bills'); }");const simplify='<style id="simple-bills-mode">.nav [data-tab]:not([data-tab="accounts"]):not([data-tab="bills"]):not([data-tab="report"]):not([data-tab="incomes"]):not([data-tab="expenses"]){display:none!important}.panel:not(#panel-accounts):not(#panel-bills):not(#panel-report):not(#panel-incomes):not(#panel-expenses){display:none!important}#workspace>.hero,#workspace>.grid,#workspace>.month-health,#workspace>p.subtle{display:none!important}</style>';if(!html.includes('id="simple-bills-mode"'))html=html.replace('</head>',simplify+'</head>');
+html=html.replace(/BUGET ACTUALIZAT DIN EXTRASE/gi,"BUGETUL FAMILIEI");html=html.replace("function showApp(){ $('auth').hidden=true;$('app').hidden=false; }","function showApp(){ $('auth').hidden=true;$('app').hidden=false;switchTab('bills'); }");const simplify='<style id="simple-bills-mode">.nav [data-tab]:not([data-tab="dashboard"]):not([data-tab="accounts"]):not([data-tab="bills"]):not([data-tab="report"]):not([data-tab="incomes"]):not([data-tab="expenses"]){display:none!important}.panel:not(#panel-dashboard):not(#panel-accounts):not(#panel-bills):not(#panel-report):not(#panel-incomes):not(#panel-expenses){display:none!important}#workspace>.hero,#workspace>.grid,#workspace>.month-health,#workspace>p.subtle{display:none!important}</style>';if(!html.includes('id="simple-bills-mode"'))html=html.replace('</head>',simplify+'</head>');
 // Replace the legacy income and expense ledgers with simple manual-entry forms.
 const incomePanel = `<section id="panel-incomes" class="panel" hidden><div class="manual-month-filter"><label for="manualLedgerMonthIncome">Luna afișată</label><input id="manualLedgerMonthIncome" type="month"></div><div class="section-summary"><div><h3>Încasări</h3><p id="incomeMonthCount" class="subtle"></p></div><strong id="incomeMonthTotal" class="green">0 RON</strong></div><form id="manualIncomeForm" class="card plan-form"><div class="field"><label>Cine încasează</label><select id="manualIncomeCategory" required></select></div><div class="field"><label>Cont / card în care au intrat banii</label><select id="manualIncomeAccount"><option value="">Nespecificat</option></select></div><div class="field"><label>Detalii (opțional)</label><input id="manualIncomeDescription" placeholder="Ex.: salariu luna noiembrie"></div><div class="field"><label>Sumă (RON)</label><input id="manualIncomeAmount" type="number" min="0.01" step="0.01" required></div><div class="field"><label>Data încasării</label><input id="manualIncomeDate" type="date" required></div><button type="submit">Adaugă încasarea</button></form><div class="card table-card"><table><thead><tr><th>Data</th><th>Încasare</th><th>Cont / card</th><th class="right">Sumă</th></tr></thead><tbody id="manualIncomeRows"></tbody></table></div></section>`;
 const expensePanel = `<section id="panel-expenses" class="panel" hidden><div class="manual-month-filter"><label for="manualLedgerMonthExpense">Luna afișată</label><input id="manualLedgerMonthExpense" type="month"></div><div class="section-summary"><div><h3>Cheltuieli</h3><p id="expenseMonthCount" class="subtle"></p></div><strong id="expenseMonthTotal" class="red">0 RON</strong></div><form id="manualExpenseForm" class="card plan-form"><div class="field"><label>Cheltuială / furnizor</label><input id="manualExpenseDescription" required placeholder="Ex.: YOXO, Orange, combustibil"></div><div class="field"><label>Plătit din cont / card</label><select id="manualExpenseAccount"><option value="">Nespecificat</option></select></div><div class="field"><label>Categorie</label><select id="manualExpenseCategory"></select></div><div class="field"><label>Sumă (RON)</label><input id="manualExpenseAmount" type="number" min="0.01" step="0.01" required></div><div class="field"><label>Data plății</label><input id="manualExpenseDate" type="date" required></div><button type="submit">Adaugă cheltuiala</button></form><div class="card table-card"><table><thead><tr><th>Data</th><th>Cheltuială</th><th>Cont / card</th><th class="right">Sumă</th></tr></thead><tbody id="manualExpenseRows"></tbody></table></div></section>`;
@@ -291,6 +291,110 @@ table tbody tr:hover{background:#f7faf6!important}
 })();
 </script>`;
 if(!html.includes('id="our-family-visual-identity"'))html=html.replace('</body>',ourVisualIdentity+'</body>');
+
+const familyDashboard = `
+<style id="family-dashboard-style">
+#panel-dashboard{padding:0!important}
+#panel-dashboard .fd-welcome{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;padding:20px 22px;border-radius:18px;background:linear-gradient(120deg,#123b66,#18558a);color:white}
+#panel-dashboard .fd-welcome h2{color:#fff!important;margin:0!important;font-size:23px!important}
+#panel-dashboard .fd-welcome p{color:#e2effa;margin:5px 0 0;font-size:13px}
+#panel-dashboard .fd-month{padding:8px 11px;border:1px solid #ffffff44;border-radius:10px;background:#ffffff14;color:#fff;font-size:12px;font-weight:650}
+#panel-dashboard .fd-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:0 0 14px}
+#panel-dashboard .fd-kpi{padding:16px;border:1px solid #e1e7ee;border-radius:15px;background:#fff;box-shadow:0 4px 15px #123b6608;min-width:0}
+#panel-dashboard .fd-kpi small{display:block;color:#718096;font-size:12px;margin-bottom:8px}
+#panel-dashboard .fd-kpi strong{display:block;color:#1b2733;font-size:clamp(17px,2vw,22px);overflow-wrap:anywhere}
+#panel-dashboard .fd-kpi.fd-balance{background:#123b66;border-color:#123b66}
+#panel-dashboard .fd-kpi.fd-balance small,#panel-dashboard .fd-kpi.fd-balance strong{color:#fff}
+#panel-dashboard .fd-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:13px}
+#panel-dashboard .fd-card{padding:17px;border:1px solid #e1e7ee;border-radius:16px;background:#fff;min-width:0}
+#panel-dashboard .fd-card h3{margin:0 0 13px;color:#123b66!important;font-size:16px!important}
+#panel-dashboard .fd-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#panel-dashboard .fd-actions button{width:100%;min-height:48px!important;text-align:left!important;padding:10px 12px!important;background:#f4f7fb!important;border:1px solid #e1e8f0!important;color:#123b66!important}
+#panel-dashboard .fd-actions button:hover{background:#eaf2fb!important}
+#panel-dashboard .fd-line{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #edf0f3;font-size:13px}
+#panel-dashboard .fd-line:last-child{border-bottom:0}
+#panel-dashboard .fd-muted{color:#758294;font-size:12px}
+#panel-dashboard .fd-empty{padding:12px 0;color:#758294;font-size:13px}
+#panel-dashboard .fd-progress{height:8px;border-radius:20px;background:#edf1f5;overflow:hidden;margin-top:8px}
+#panel-dashboard .fd-progress span{display:block;height:100%;background:#2587d8;border-radius:20px}
+@media(max-width:760px){#panel-dashboard .fd-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#panel-dashboard .fd-grid{grid-template-columns:1fr}#panel-dashboard .fd-welcome{padding:16px;align-items:flex-start;flex-direction:column}}
+@media(max-width:390px){#panel-dashboard .fd-kpi{padding:12px}#panel-dashboard .fd-kpi strong{font-size:16px}#panel-dashboard .fd-actions{grid-template-columns:1fr}}
+</style>
+<section id="panel-dashboard" class="panel" hidden>
+ <div class="fd-welcome"><div><h2>Bun venit în Bugetul Familiei</h2><p>Privire de ansamblu asupra banilor familiei, fără calcule manuale.</p></div><div class="fd-month" id="fdMonthLabel"></div></div>
+ <div class="fd-kpis">
+  <div class="fd-kpi fd-balance"><small>Sold disponibil</small><strong id="fdAvailable">—</strong><span class="fd-muted" style="color:#d8e8f7">Încasări minus plăți efectuate</span></div>
+  <div class="fd-kpi"><small>Venituri încasate</small><strong id="fdIncome">—</strong></div>
+  <div class="fd-kpi"><small>Cheltuieli achitate</small><strong id="fdPaid">—</strong></div>
+  <div class="fd-kpi"><small>Facturi de achitat</small><strong id="fdUnpaid">—</strong></div>
+ </div>
+ <div class="fd-grid">
+  <div class="fd-card"><h3>Activități rapide</h3><div class="fd-actions">
+   <button type="button" data-fd-go="incomes">＋ Adaugă venit</button>
+   <button type="button" data-fd-go="bills">＋ Adaugă cheltuială / factură</button>
+   <button type="button" data-fd-go="accounts">Conturi și carduri</button>
+   <button type="button" data-fd-go="report">Vezi rapoartele</button>
+  </div></div>
+  <div class="fd-card"><h3>Situația lunii</h3><div id="fdMonthSummary" class="fd-empty">Se încarcă situația lunii…</div><div class="fd-progress"><span id="fdSpendProgress" style="width:0%"></span></div><p class="fd-muted" id="fdSpendCaption">Cheltuieli achitate raportate la venituri.</p></div>
+ </div>
+ <div class="fd-grid" style="margin-top:13px">
+  <div class="fd-card"><h3>Următoarele facturi</h3><div id="fdUpcoming" class="fd-empty">Se încarcă…</div></div>
+  <div class="fd-card"><h3>Despre soldul disponibil</h3><p class="fd-muted" style="font-size:13px;line-height:1.6">Soldul disponibil include doar veniturile încasate și cheltuielile plătite. Facturile neachitate sunt afișate separat și nu reduc soldul până când nu sunt marcate ca plătite.</p><button id="fdRefresh" type="button">Actualizează situația</button></div>
+ </div>
+</section>
+<script id="family-dashboard-script">
+(()=>{
+ const $=id=>document.getElementById(id);
+ const money=n=>new Intl.NumberFormat('ro-RO',{style:'currency',currency:'RON'}).format(Number(n||0));
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const now=new Date(),month=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+ let loading=false;
+ function mount(){
+  const nav=document.querySelector('.nav'),workspace=document.getElementById('workspace')||document.getElementById('app');
+  if(!nav||!workspace||!$('panel-dashboard'))return;
+  if(!document.querySelector('[data-tab="dashboard"]')){const b=document.createElement('button');b.type='button';b.dataset.tab='dashboard';b.textContent='Prezentare';nav.prepend(b);}
+  const panel=$('panel-dashboard');if(panel.parentElement!==workspace)workspace.appendChild(panel);
+  const tab=document.querySelector('[data-tab="dashboard"]');
+  if(tab&&!tab.dataset.fdBound){tab.dataset.fdBound='1';tab.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();show();},{capture:true});}
+  document.querySelectorAll('[data-fd-go]').forEach(b=>{if(!b.dataset.fdBound){b.dataset.fdBound='1';b.addEventListener('click',()=>{const t=document.querySelector('[data-tab="'+b.dataset.fdGo+'"]');t?.click();});}});
+  $('fdRefresh')?.addEventListener('click',load);
+  $('fdMonthLabel').textContent=new Intl.DateTimeFormat('ro-RO',{month:'long',year:'numeric'}).format(now);
+ }
+ function show(){
+  document.querySelectorAll('#workspace .panel').forEach(p=>{p.hidden=true;p.style.removeProperty('display');});
+  $('panel-dashboard').hidden=false;$('panel-dashboard').style.removeProperty('display');
+  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab==='dashboard'));
+  load();
+ }
+ async function load(){
+  if(loading)return;loading=true;
+  try{
+   const db=window.__budgetDb||window.db;if(!db)throw new Error('Conexiunea la baza de date nu este disponibilă.');
+   const start=month+'-01',p=month.split('-').map(Number),end=new Date(p[0],p[1],1).getFullYear()+'-'+String(new Date(p[0],p[1],1).getMonth()+1).padStart(2,'0')+'-01';
+   const [tr,br]=await Promise.all([
+    db.from('transactions').select('amount,transaction_type,transaction_date,description').gte('transaction_date',start).lt('transaction_date',end),
+    db.from('recurring_bills').select('id,name,amount,due_date,status').gte('due_date',start).lt('due_date',end).order('due_date')
+   ]);
+   if(tr.error)throw tr.error;if(br.error)throw br.error;
+   const tx=tr.data||[],bills=br.data||[],unpaid=bills.filter(b=>b.status==='unpaid');
+   const income=tx.filter(t=>t.transaction_type==='income').reduce((s,t)=>s+Number(t.amount||0),0);
+   const paid=tx.filter(t=>t.transaction_type==='expense'&&!unpaid.some(b=>{const n=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');return n(t.description).includes(n(b.name))||n(b.name).includes(n(t.description));})).reduce((s,t)=>s+Number(t.amount||0),0);
+   const due=unpaid.reduce((s,b)=>s+Number(b.amount||0),0),available=income-paid;
+   $('fdAvailable').textContent=money(available);$('fdIncome').textContent=money(income);$('fdPaid').textContent=money(paid);$('fdUnpaid').textContent=money(due);
+   $('fdMonthSummary').innerHTML='<div class="fd-line"><span>Înregistrări de venit</span><strong>'+tx.filter(t=>t.transaction_type==='income').length+'</strong></div><div class="fd-line"><span>Plăți efectuate</span><strong>'+money(paid)+'</strong></div><div class="fd-line"><span>Obligații neachitate</span><strong>'+unpaid.length+' · '+money(due)+'</strong></div>';
+   const ratio=income>0?Math.min(100,paid/income*100):0;$('fdSpendProgress').style.width=ratio+'%';$('fdSpendCaption').textContent=income>0?Math.round(ratio)+'% din veniturile încasate au fost cheltuite.':'Nu există venituri înregistrate în această lună.';
+   $('fdUpcoming').innerHTML=unpaid.length?unpaid.sort((a,b)=>String(a.due_date).localeCompare(String(b.due_date))).slice(0,5).map(b=>'<div class="fd-line"><span>'+esc(b.name)+'<br><small class="fd-muted">'+esc(b.due_date||'Fără scadență')+'</small></span><strong>'+money(b.amount)+'</strong></div>').join(''):'<div class="fd-empty">Nu ai facturi neachitate în această lună.</div>';
+  }catch(e){$('fdMonthSummary').textContent='Nu am putut încărca situația: '+(e.message||e);$('fdUpcoming').textContent='Verifică conexiunea și încearcă din nou.';}
+  finally{loading=false;}
+ }
+ document.addEventListener('DOMContentLoaded',()=>{mount();$('fdRefresh')?.addEventListener('click',load);});
+ window.addEventListener('load',()=>{mount();});
+ const obs=new MutationObserver(()=>{const app=$('app');if(app&&!app.hidden&&$('panel-dashboard')&&!window.__fdOpened){window.__fdOpened=true;setTimeout(show,250);}});
+ document.addEventListener('DOMContentLoaded',()=>{const app=$('app');if(app){obs.observe(app,{attributes:true,attributeFilter:['hidden','style']});if(!app.hidden)setTimeout(show,300);}});
+})();
+</script>`;
+html=html.replace('</body>',familyDashboard+'</body>');
+
 html=html.replace('</body>',"<script id=\"legacy-gc-branding\">\n(()=>{function apply(){const host=document.querySelector('.brand')||document.querySelector('.top');if(!host||host.querySelector('.legacy-gc-logo'))return;const img=document.createElement('img');img.className='legacy-gc-logo';img.src='/monograma-gc.svg';img.alt='Sigla originală GC';img.decoding='async';host.prepend(img);}document.addEventListener('DOMContentLoaded',apply);window.addEventListener('load',apply);})();\n</script><style id=\"legacy-gc-branding-style\">.legacy-gc-logo{width:54px;height:62px;object-fit:contain;flex:0 0 auto;margin-right:12px}.brand .logo{display:none!important}.brand{gap:10px!important}@media(max-width:600px){.legacy-gc-logo{width:42px;height:49px;margin-right:8px}}</style>"+'</body>');
 
 const mobileBillsLayoutFix='<style id="mobile-bills-layout-fix">@media(max-width:600px){#panel-bills .cols>.card:first-child{overflow:visible!important}#panel-bills .cols>.card:first-child>div[style*="overflow-x:auto"]{overflow:visible!important}#panel-bills table{width:100%!important;min-width:0!important;table-layout:fixed!important}#panel-bills table tbody tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:3px 8px!important;padding:12px 2px!important}#panel-bills table tbody td:nth-child(2){grid-column:1!important;grid-row:1!important;overflow-wrap:anywhere!important}#panel-bills table tbody td:nth-child(3){grid-column:2!important;grid-row:1!important;text-align:right!important}#panel-bills table tbody td:nth-child(4){grid-column:1/-1!important;grid-row:2!important;text-align:left!important;font-size:15px!important;font-weight:750!important;padding-top:4px!important}#panel-bills table tbody td:nth-child(6){grid-column:1/-1!important;grid-row:3!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important;justify-content:stretch!important;gap:6px!important;padding:7px 0 2px!important}#panel-bills table tbody td:nth-child(6) .pill{grid-column:1/-1!important;justify-self:start!important;width:max-content!important}#panel-bills table tbody td:nth-child(6) button{width:100%!important;max-width:100%!important;min-width:0!important;min-height:40px!important;margin:0!important;padding:7px 5px!important;white-space:normal!important;overflow-wrap:anywhere!important;font-size:12px!important;line-height:1.2!important;box-sizing:border-box!important}#panel-bills table tbody td.empty{grid-column:1/-1!important}}@media(max-width:380px){#panel-bills table tbody td:nth-child(6){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}#panel-bills table tbody td:nth-child(6) button{font-size:11px!important;padding:6px 3px!important}}@media(min-width:601px){#panel-bills table{min-width:0}}</style>';
