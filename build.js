@@ -176,7 +176,7 @@ html=html.replace('</body>',unifiedExpensesNav+'</body>');
 
 
 // Tabelul separat de plăți programate a fost eliminat; ratele rămân în lista principală.
-const familyFriendlyCss='<style id="family-friendly-layout">
+const familyFriendlyCss=`<style id="family-friendly-layout">
 :root{--ui-radius:16px}
 body{background:var(--bg,#f4f6f8);color:var(--text,#182230);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 #app{max-width:1180px!important;margin:0 auto!important}
@@ -240,7 +240,7 @@ button:active{transform:scale(.98)}
  button{min-height:46px!important}
 }
 @media(max-width:380px){#panel-report .mr-grid{grid-template-columns:1fr 1fr!important}.nav [data-tab]{padding:9px 10px!important;font-size:12px!important}}
-</style>';
+</style>`;
 if(!html.includes('id="family-friendly-layout"'))html=html.replace('</head>',familyFriendlyCss+'</head>');
 const mobileBillsLayoutFix='<style id="mobile-bills-layout-fix">@media(max-width:600px){#panel-bills .cols>.card:first-child{overflow:visible!important}#panel-bills .cols>.card:first-child>div[style*="overflow-x:auto"]{overflow:visible!important}#panel-bills table{width:100%!important;min-width:0!important;table-layout:fixed!important}#panel-bills table tbody tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:3px 8px!important;padding:12px 2px!important}#panel-bills table tbody td:nth-child(2){grid-column:1!important;grid-row:1!important;overflow-wrap:anywhere!important}#panel-bills table tbody td:nth-child(3){grid-column:2!important;grid-row:1!important;text-align:right!important}#panel-bills table tbody td:nth-child(4){grid-column:1/-1!important;grid-row:2!important;text-align:left!important;font-size:15px!important;font-weight:750!important;padding-top:4px!important}#panel-bills table tbody td:nth-child(6){grid-column:1/-1!important;grid-row:3!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important;justify-content:stretch!important;gap:6px!important;padding:7px 0 2px!important}#panel-bills table tbody td:nth-child(6) .pill{grid-column:1/-1!important;justify-self:start!important;width:max-content!important}#panel-bills table tbody td:nth-child(6) button{width:100%!important;max-width:100%!important;min-width:0!important;min-height:40px!important;margin:0!important;padding:7px 5px!important;white-space:normal!important;overflow-wrap:anywhere!important;font-size:12px!important;line-height:1.2!important;box-sizing:border-box!important}#panel-bills table tbody td.empty{grid-column:1/-1!important}}@media(max-width:380px){#panel-bills table tbody td:nth-child(6){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}#panel-bills table tbody td:nth-child(6) button{font-size:11px!important;padding:6px 3px!important}}@media(min-width:601px){#panel-bills table{min-width:0}}</style>';
 if(!html.includes('id="mobile-bills-layout-fix"'))html=html.replace('</head>',mobileBillsLayoutFix+'</head>');
