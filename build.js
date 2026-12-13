@@ -183,7 +183,7 @@ body{background:var(--bg,#f4f6f8);color:var(--text,#182230);font-family:Inter,sy
 #workspace{max-width:1180px!important;margin:0 auto!important}
 .nav{display:flex!important;gap:8px!important;flex-wrap:wrap!important;padding:8px!important;margin:12px 0 18px!important;border:1px solid var(--line,#e3e7ed)!important;border-radius:16px!important;background:var(--card,#fff)!important}
 .nav [data-tab]{border-radius:12px!important;padding:11px 15px!important;font-weight:650!important;min-height:44px!important;transition:background .15s ease,transform .15s ease}
-.nav [data-tab].active,.nav [data-tab][aria-current="page"]{background:var(--accent,#183a32)!important;color:#fff!important;box-shadow:0 3px 10px #00000012!important}
+.nav [data-tab].active,.nav [data-tab][aria-current="page"]{background:var(--accent,#123b66)!important;color:#fff!important;box-shadow:0 3px 10px #00000012!important}
 .panel{animation:panelIn .18s ease both}
 @keyframes panelIn{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:none}}
 .card,.table-card,.mr-card,.mr-list,.mr-available{border-radius:16px!important;border:1px solid var(--line,#e3e7ed)!important;box-shadow:0 3px 14px #16202b08!important;background:var(--card,#fff)!important}
@@ -192,7 +192,7 @@ h2{font-size:clamp(20px,3vw,26px)!important;margin:8px 0 14px!important}
 h3{font-size:18px!important}
 label{font-weight:650!important;color:var(--text,#182230)!important}
 input,select,textarea{min-height:46px!important;border:1px solid var(--line,#d9dee7)!important;border-radius:11px!important;padding:10px 12px!important;font:inherit!important;max-width:100%;box-sizing:border-box}
-input:focus,select:focus,textarea:focus{outline:3px solid #2b806b25!important;border-color:#2b806b!important}
+input:focus,select:focus,textarea:focus{outline:3px solid #2587d825!important;border-color:#2587d8!important}
 button{border-radius:11px!important;min-height:44px!important;font-weight:650!important;cursor:pointer}
 button:active{transform:scale(.98)}
 .plan-form{gap:12px!important}
@@ -240,6 +240,37 @@ button:active{transform:scale(.98)}
  button{min-height:46px!important}
 }
 @media(max-width:380px){#panel-report .mr-grid{grid-template-columns:1fr 1fr!important}.nav [data-tab]{padding:9px 10px!important;font-size:12px!important}}
+
+/* Unified SERVICE ELECTRIC visual language for every internal section */
+:root{--accent:#123b66;--accent-strong:#18558a;--brand-blue:#123b66;--brand-electric:#2587d8;--surface-soft:#f4f8fc}
+#workspace .panel:not(#panel-dashboard){padding:clamp(14px,2.2vw,24px)!important;border:1px solid #e3eaf1!important;border-radius:20px!important;background:linear-gradient(180deg,#fff 0%,#fbfdff 100%)!important;box-shadow:0 8px 26px #123b660b!important}
+#workspace .panel>h2,#workspace .panel>h3{color:#123b66!important;font-weight:800!important}
+#workspace .panel .section-summary{padding:15px 17px!important;border:1px solid #e3eaf1!important;border-radius:15px!important;background:#f7faff!important}
+#workspace .panel .section-summary h3{color:#123b66!important}
+#workspace .panel .card,#workspace .panel .table-card{border-color:#e3eaf1!important;box-shadow:0 5px 18px #123b6609!important}
+#workspace .panel table{border-collapse:separate!important;border-spacing:0!important;width:100%}
+#workspace .panel table thead th{padding:12px 13px!important;background:#f1f6fb!important;color:#36516b!important;font-size:12px!important;font-weight:750!important;text-transform:uppercase;letter-spacing:.035em;border-bottom:1px solid #dfe8f1!important}
+#workspace .panel table thead th:first-child{border-radius:10px 0 0 0}
+#workspace .panel table thead th:last-child{border-radius:0 10px 0 0}
+#workspace .panel table tbody td{padding:12px 13px!important;border-bottom:1px solid #edf1f5!important;color:#34475a}
+#workspace .panel table tbody tr:hover td{background:#f7faff!important}
+#workspace .panel input,#workspace .panel select,#workspace .panel textarea{background:#fff!important;color:#1b2c3d!important;border-color:#dbe4ed!important}
+#workspace .panel input:focus,#workspace .panel select:focus,#workspace .panel textarea:focus{outline:3px solid #2587d825!important;border-color:#2587d8!important}
+#workspace .panel button:not(.nav button){transition:transform .16s ease,box-shadow .16s ease,background .16s ease}
+#workspace .panel button[type=submit],#workspace .panel .primary,#workspace .panel button.primary{background:linear-gradient(110deg,#123b66,#18558a)!important;color:#fff!important;border:1px solid #123b66!important;box-shadow:0 4px 12px #123b6620!important}
+#workspace .panel button[type=submit]:hover,#workspace .panel .primary:hover{box-shadow:0 7px 17px #123b6630!important;transform:translateY(-1px)}
+#workspace .panel .empty,#workspace .panel td.empty{color:#8190a0!important}
+#workspace .panel .green{color:#16805d!important}
+#workspace .panel .red{color:#bd4b4b!important}
+#workspace .panel .subtle{color:#75869a!important}
+#panel-accounts .card,#panel-accounts .account-card{border-radius:16px!important}
+#panel-bills .card{border-radius:15px!important}
+@media(max-width:700px){
+ #workspace .panel:not(#panel-dashboard){padding:12px!important;border-radius:16px!important}
+ #workspace .panel table thead th{padding:9px 8px!important;font-size:11px!important}
+ #workspace .panel table tbody td{padding:10px 8px!important;font-size:13px!important}
+ #workspace .panel .section-summary{padding:12px!important}
+}
 </style>`;
 if(!html.includes('id="family-friendly-layout"'))html=html.replace('</head>',familyFriendlyCss+'</head>');
 
