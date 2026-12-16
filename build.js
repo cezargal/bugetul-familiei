@@ -541,6 +541,14 @@ const bcrEditPatch = `
         if(checkResult.error)throw checkResult.error;
        }
        if(!checkResult.data||Number(checkResult.data.amount)!==value||Number(checkResult.data.due_day)!==due)throw new Error('Baza de date nu confirmă noua sumă și scadență.');
+       // Dacă factura este deja achitată, sincronizăm și tranzacția care intră în totalurile bugetului.
+       const paidBill=await activeClient.from('recurring_bills').select('status,paid_transaction_id').eq('id',bill.id).single();
+       if(paidBill.error)throw paidBill.error;
+       if(paidBill.data?.status==='paid'&&paidBill.data?.paid_transaction_id){
+        const paidTx=await activeClient.from('transactions').update({amount:value}).eq('id',paidBill.data.paid_transaction_id).select('id,amount').single();
+        if(paidTx.error)throw paidTx.error;
+        if(!paidTx.data||Number(paidTx.data.amount)!==value)throw new Error('Factura a fost modificată, dar plata asociată nu a putut fi sincronizată.');
+       }
        bill.amount=value;bill.due_day=due;
        save.textContent='Salvat ✓';save.disabled=true;
        const note=document.createElement('span');note.textContent='Confirmat în baza de date. '+updatedCount+' scadențe neachitate actualizate.';note.style.color='var(--success,#16845b)';editor.appendChild(note);
