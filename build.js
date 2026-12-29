@@ -115,7 +115,7 @@ async function saveManualLedger(type,e){
  msg(income?'Încasarea a fost adăugată.':'Cheltuiala a fost adăugată.');await refresh();
 }
 `;
-html=html.replace('function renderBills(){
+html=html.replace('function renderBills(){',manualCode+'\\nwindow.__budgetDb = db;\\nfunction renderBills(){\\n renderMerchantSummary();');
  renderMerchantSummary();',manualCode+'\nwindow.__budgetDb = db;\nfunction renderBills(){');
 html=html.replace("if(tab==='bills')renderBills();","if(tab==='bills')renderBills();if(tab==='incomes'||tab==='expenses')renderManualLedgers();");
 html=html.replace("renderSelects();renderAccounts();fillManualAccountOptions();renderTransactions();renderBills();","renderSelects();fillManualCategories();renderAccounts();fillManualAccountOptions();renderTransactions();renderBills();renderManualLedgers();");
