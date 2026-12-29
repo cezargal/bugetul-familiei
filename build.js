@@ -497,6 +497,7 @@ const bcrEditPatch = `
     btn.addEventListener('click',()=>{
      if(tr.querySelector('.bill-edit-inline'))return;
      const editor=document.createElement('div');editor.className='bill-edit-inline';
+     const nameInput=document.createElement('input');nameInput.type='text';nameInput.value=String(bill.name||'');nameInput.placeholder='Denumire cheltuială';nameInput.setAttribute('aria-label','Denumire cheltuială');nameInput.style.width='190px';
      const amountInput=document.createElement('input');amountInput.type='number';amountInput.min='0.01';amountInput.step='0.01';amountInput.value=Number(bill.amount||0).toFixed(2);amountInput.setAttribute('aria-label','Sumă lei');
      const dayInput=document.createElement('input');dayInput.type='date';dayInput.setAttribute('aria-label','Data scadenței');dayInput.style.width='155px';
      const monthPicker=panel.querySelector('input[type="month"]');
@@ -506,9 +507,9 @@ const bcrEditPatch = `
      const save=document.createElement('button');save.type='button';save.textContent='Salvează';save.className='bill-edit-btn';
      const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Anulează';cancel.className='bill-edit-btn';
      save.addEventListener('click',async()=>{
-      const value=Number(amountInput.value),dueDate=dayInput.value;
+      const value=Number(amountInput.value),dueDate=dayInput.value,newName=nameInput.value.trim();
       const due=dueDate?Number(dueDate.slice(8,10)):NaN;
-      if(!Number.isFinite(value)||value<=0||!dueDate||!Number.isInteger(due)||due<1||due>31){msg('Verifică suma și data scadenței.',true);return;}
+      if(!newName||newName.length>120||!Number.isFinite(value)||value<=0||!dueDate||!Number.isInteger(due)||due<1||due>31){msg('Verifică denumirea, suma și data scadenței.',true);return;}
       save.disabled=true;save.textContent='Salvez…';
       try{
        const activeClient=window.__budgetDb||window.db;
@@ -517,6 +518,9 @@ const bcrEditPatch = `
        if(sessionError)throw sessionError;
        if(!sessionData?.session)throw new Error('Sesiunea a expirat. Autentifică-te din nou.');
        let updatedCount=0;
+       const rename=await activeClient.from('recurring_bills').update({name:newName}).eq('id',bill.id).select('id,name').single();
+       if(rename.error)throw rename.error;
+       if(!rename.data||rename.data.name!==newName)throw new Error('Baza de date nu a confirmat noua denumire.');
        // Încercăm întâi funcția RPC securizată.
        const rpc=await activeClient.rpc('save_recurring_bill_schedule',{p_bill_id:bill.id,p_amount:value,p_due_date:dueDate});
        if(!rpc.error&&rpc.data?.ok===true)updatedCount=Number(rpc.data.updated_occurrences||0);
@@ -551,7 +555,7 @@ const bcrEditPatch = `
        }
        bill.amount=value;bill.due_day=due;
        save.textContent='Salvat ✓';save.disabled=true;
-       const note=document.createElement('span');note.textContent='Confirmat în baza de date. '+updatedCount+' scadențe neachitate actualizate.';note.style.color='var(--success,#16845b)';editor.appendChild(note);
+       const note=document.createElement('span');bill.name=newName;note.textContent='Denumirea, suma și scadența au fost actualizate. '+updatedCount+' scadențe neachitate actualizate.';note.style.color='var(--success,#16845b)';editor.appendChild(note);
        setTimeout(()=>window.location.reload(),1000);
       }catch(err){
        console.error('Eroare la salvarea plății:',err);
@@ -561,7 +565,7 @@ const bcrEditPatch = `
       }
      });
      cancel.addEventListener('click',()=>editor.remove());
-     editor.append(amountInput,dayInput,save,cancel);actionCell.appendChild(editor);
+     editor.append(nameInput,amountInput,dayInput,save,cancel);actionCell.appendChild(editor);
     });
     actionCell.appendChild(btn);
     if(!actionCell.querySelector('.bill-delete-occurrence-btn')){
