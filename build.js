@@ -702,9 +702,10 @@ const monthlyOccurrencesBridgeV2 = String.raw`<style id="monthly-occurrences-bri
  const $=id=>document.getElementById(id);
  const money=n=>new Intl.NumberFormat('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n||0))+' lei';
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- let busy=false,lastMonth='';
- function monthInput(panel){return panel?.querySelector('input[type="month"]')||document.querySelector('#panel-bills input[type="month"]');}
- function chosenMonth(panel){const v=monthInput(panel)?.value;return /^\d{4}-\d{2}$/.test(v||'')?v+'-01':new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-01';}
+ let busy=false,lastMonth='',activeMonth='';
+ function monthInputs(panel){return Array.from(document.querySelectorAll('input[type="month"]')).filter(x=>panel?.contains(x)||x.getAttribute('aria-label')==='Selectează luna');}
+ function chosenMonth(panel){const all=monthInputs(panel),fallback=all.length?all[all.length-1].value:'';const v=activeMonth||fallback;return /^\d{4}-\d{2}$/.test(v||'')?v+'-01':new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0')+'-01';}
+ function bindMonthInputs(panel){monthInputs(panel).forEach(input=>{if(input.dataset.mov2Bound)return;input.dataset.mov2Bound='1';const sync=()=>{if(/^\d{4}-\d{2}$/.test(input.value||'')){activeMonth=input.value;load();}};input.addEventListener('change',sync);input.addEventListener('input',sync);});}
  function ensureCard(panel){let card=$('monthlyOccurrenceCardV2');if(!card){card=document.createElement('section');card.id='monthlyOccurrenceCardV2';card.className='card';card.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h3 style="margin:0">Cheltuieli planificate pentru luna selectată</h3><p class="subtle" style="margin:5px 0">Facturi, rate și abonamente recurente. Sumele pot fi ajustate separat pentru fiecare lună.</p></div><strong id="mov2Total">Se încarcă…</strong></div><div class="mov2-wrap"><table><thead><tr><th>Cheltuială</th><th>Scadență</th><th>Sumă</th><th>Stare</th><th>Acțiuni</th></tr></thead><tbody id="mov2Rows"><tr><td colspan="5">Se încarcă…</td></tr></tbody></table></div>';const anchor=panel.querySelector('.cols')||panel.querySelector('h2')||panel.firstElementChild;if(anchor)anchor.insertAdjacentElement('afterend',card);else panel.appendChild(card);}card.hidden=false;return card;}
  async function load(){
   if(busy)return;const panel=$('panel-bills');if(!panel)return;const card=ensureCard(panel),body=$('mov2Rows'),totalEl=$('mov2Total'),month=chosenMonth(panel);busy=true;lastMonth=month;body.innerHTML='<tr><td colspan="5">Se încarcă obligațiile lunii…</td></tr>';
@@ -725,8 +726,8 @@ const monthlyOccurrencesBridgeV2 = String.raw`<style id="monthly-occurrences-bri
   }catch(e){totalEl.textContent='Nu s-au putut încărca cheltuielile';body.innerHTML='<tr><td colspan="5" style="color:#b42318">'+esc(e?.message||e)+'</td></tr>';console.error('Monthly occurrences v2',e);}
   finally{busy=false;}
  }
- function init(){const panel=$('panel-bills');if(!panel)return;ensureCard(panel);const input=monthInput(panel);if(input&&!input.dataset.mov2Bound){input.dataset.mov2Bound='1';input.addEventListener('change',()=>load());input.addEventListener('input',()=>load());}load();}
- const start=()=>{init();const obs=new MutationObserver(()=>{const panel=$('panel-bills');if(panel){const input=monthInput(panel);if(input&&!input.dataset.mov2Bound){input.dataset.mov2Bound='1';input.addEventListener('change',load);input.addEventListener('input',load);}if(!$('monthlyOccurrenceCardV2'))init();}});obs.observe(document.documentElement,{childList:true,subtree:true});};
+ function init(){const panel=$('panel-bills');if(!panel)return;ensureCard(panel);bindMonthInputs(panel);load();}
+ const start=()=>{init();const obs=new MutationObserver(()=>{const panel=$('panel-bills');if(panel){bindMonthInputs(panel);if(!$('monthlyOccurrenceCardV2'))init();}});obs.observe(document.documentElement,{childList:true,subtree:true});};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
  window.addEventListener('load',()=>setTimeout(init,250));
 })();
