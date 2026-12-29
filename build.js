@@ -54,7 +54,7 @@ async function renderMerchantSummary(){
  const end=new Date(parts[0],parts[1],1).toISOString().slice(0,10);
  const auth=await dbx.auth.getUser();if(auth.error||!auth.data.user){host.innerHTML='<p class="empty">Autentificarea a expirat. Intră din nou în aplicație.</p>';return;}
  const membership=await dbx.from('household_members').select('household_id').eq('user_id',auth.data.user.id).limit(1).single();if(membership.error||!membership.data){host.innerHTML='<p class="empty">Nu am găsit bugetul asociat contului: '+esc(membership.error?.message||'membru inexistent')+'</p>';return;}
- const {data,error}=await dbx.from('transactions').select('id,account_id,transaction_type,amount,transaction_date,description,merchant,source').eq('household_id',membership.data.household_id).eq('transaction_type','expense').gte('transaction_date',start).lt('transaction_date',end).order('transaction_date',{ascending:false});
+ const {data,error}=await dbx.from('transactions').select('id,account_id,transaction_type,amount,transaction_date,description,merchant,source').eq('household_id',membership.data.household_id).eq('transaction_type','expense').eq('source','bank_import').gte('transaction_date',start).lt('transaction_date',end).order('transaction_date',{ascending:false});
  if(error){host.innerHTML='<p class="empty">Nu am putut încărca plățile: '+esc(error.message)+'</p>';return;}
  const rows=data||[],groups=new Map();
  for(const t of rows){
@@ -65,7 +65,7 @@ async function renderMerchantSummary(){
  }
  const list=[...groups.values()].sort((a,b)=>b.total-a.total);
  $('merchant-summary-total').textContent=money(list.reduce((n,g)=>n+g.total,0));
- $('merchant-summary-caption').textContent=list.length+' comercianți · '+rows.length+' plăți distincte · '+new Date(parts[0],parts[1]-1,1).toLocaleDateString('ro-RO',{month:'long',year:'numeric'});
+ $('merchant-summary-caption').textContent=list.length+' comercianți · '+rows.length+' plăți din extras · '+new Date(parts[0],parts[1]-1,1).toLocaleDateString('ro-RO',{month:'long',year:'numeric'});
  host.innerHTML=list.length?list.map(g=>'<details style="border-top:1px solid var(--line);padding:11px 2px"><summary style="display:flex;justify-content:space-between;gap:12px;cursor:pointer"><span><b>'+esc(g.name)+'</b><small style="display:block;color:var(--muted)">'+g.items.length+' plăți · apasă pentru detalii</small></span><b class="amount">'+money(g.total)+'</b></summary><div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Data</th><th>Descriere</th><th>Cont</th><th class="right">Sumă</th></tr></thead><tbody>'+g.items.map(t=>'<tr><td>'+esc(t.transaction_date||'—')+'</td><td>'+esc(t.description||t.merchant||g.name)+'</td><td>'+esc((accounts||[]).find(a=>a.id===t.account_id)?.name||'—')+'</td><td class="amount">'+money(t.amount)+'</td></tr>').join('')+'</tbody></table></div></details>').join(''):'<p class="empty">Nu există cheltuieli înregistrate pentru această lună.</p>';
  }catch(err){console.error('Merchant summary error:',err);const target=$('merchant-summary-content');if(target)target.innerHTML='<p class="empty" style="color:#b42318">Eroare la încărcarea centralizatorului: '+esc(err?.message||String(err))+'</p>';const total=$('merchant-summary-total');if(total)total.textContent='—';}
 }
