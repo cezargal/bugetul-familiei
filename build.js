@@ -643,8 +643,13 @@ const monthlyOccurrencesUI = `
    tr.querySelector('.mo-save').onclick=async()=>{const amount=Number(tr.querySelector('.mo-amount').value),due_date=tr.querySelector('.mo-date').value,paidDate=tr.querySelector('.mo-paid').value;if(!Number.isFinite(amount)||amount<0||!due_date){msg('Verifică suma și scadența.',true);return;}const client=window.__budgetDb||window.db;const {error}=await client.from('bill_occurrences').update({amount,due_date,paid_at:paidDate?paidDate+'T12:00:00Z':null,status:paidDate?'paid':'unpaid'}).eq('id',tr.dataset.id);if(error){msg('Eroare la salvare: '+error.message,true);return;}msg('Plata lunii a fost modificată.');await load();};
   });
  }
- document.addEventListener('DOMContentLoaded',()=>{setTimeout(mount,100);document.querySelector('[data-tab="bills"]')?.addEventListener('click',()=>setTimeout(load,150));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(load,200);});});
- const observer=new MutationObserver(()=>{if(document.getElementById('panel-bills')&&!document.getElementById('monthlyOccurrenceCard'))mount();});
+ const startMount=()=>{setTimeout(mount,0);setTimeout(mount,400);};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startMount,{once:true});else startMount();
+ window.addEventListener('load',startMount,{once:true});
+ document.addEventListener('click',e=>{if(e.target.closest('[data-tab="bills"]'))setTimeout(()=>{mount();load();},180);});
+ document.addEventListener('change',e=>{if(e.target.matches('#panel-bills input[type="month"]')){selected=e.target.value+'-01';const s=document.getElementById('moMonth');if(s)s.value=selected;load();}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>{mount();load();},200);});
+ const observer=new MutationObserver(()=>{const panel=document.getElementById('panel-bills');if(panel&&!document.getElementById('monthlyOccurrenceCard'))mount();});
  observer.observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>`;
