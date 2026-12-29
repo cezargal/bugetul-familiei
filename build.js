@@ -1,5 +1,20 @@
 const fs=require('fs');const zlib=require('zlib');const path=require('path');const dir=path.join(__dirname,'.source-parts');const parts=fs.readdirSync(dir).filter(x=>x.startsWith('part-')&&x.endsWith('.txt')).sort();if(parts.length!==25)throw new Error('Sursa incompleta: '+parts.length+'/25');const compressed=Buffer.from(parts.map(x=>fs.readFileSync(path.join(dir,x),'utf8')).join(''),'base64');let html=zlib.gunzipSync(compressed).toString('utf8');
 
+const reconciliationCode = "function reconciliationNorm(s){return String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}\\nfunction reconciliationMatch(bank,accountId){const bt=reconciliationNorm(bank.description);const words=bt.split(' ').filter(w=>w.length>2&&!['plata','card','pos','tranzactie','transfer','incasare','procesare','borderou','payment'].includes(w));const used=new Set(transactions.filter(t=>t.matched_transaction_id).map(t=>t.matched_transaction_id));const list=transactions.filter(t=>t&&t.source==='manual'&&!t.matched_transaction_id&&!used.has(t.id)&&t.transaction_type===bank.type&&(!t.account_id||t.account_id===accountId)&&Math.abs(new Date(String(t.transaction_date).slice(0,10)+'T12:00:00').getTime()-new Date(bank.date+'T12:00:00').getTime())/86400000<=(bank.type==='income'?20:5)&&Math.abs(Number(t.amount)-Number(bank.amount))<=2.01&&(words.some(w=>reconciliationNorm(t.description+' '+(t.merchant||'')).includes(w))||(bank.type==='income'&&/salariu|avans/.test(bt)&&/salariu|avans/.test(reconciliationNorm(t.description))&&Math.abs(Number(t.amount)-Number(bank.amount))<0.01)));return list.length===1?{id:list[0].id,original:Number(list[0].amount)}:null;}\\n";
+const importFn = "async function importStatement(){";
+if(html.includes(importFn))html=html.replace(importFn,reconciliationCode+importFn);
+const mapOpenOld = "const rows=selected.map(x=>({";
+const mapOpenNew = "const rows=selected.map(x=>{const match=reconciliationMatch(x,account.id);return ({";
+if(html.includes(mapOpenOld))html=html.replace(mapOpenOld,mapOpenNew);
+const mapEndOld = "created_by:user.id,amount_status:'confirmed'\\n }));";
+const mapEndNew = "created_by:user.id,amount_status:'confirmed',matched_transaction_id:match?.id||null,original_amount:match?match.original:null,notes:match?'Asociată cu plata introdusă manual; suma exactă din extras.':''\\n });});";
+if(html.includes(mapEndOld))html=html.replace(mapEndOld,mapEndNew);
+const insertOld = "const {error}=await db.from('transactions').insert(chunk);";
+const insertNew = "const {error}=await db.from('transactions').insert(chunk);if(!error){for(const r of chunk){if(r.matched_transaction_id){const u=await db.from('transactions').update({amount:r.amount,original_amount:r.original_amount,amount_status:'confirmed'}).eq('id',r.matched_transaction_id).eq('household_id',household.id);if(u.error)throw u.error;}}}";
+if(html.includes(insertOld))html=html.replace(insertOld,insertNew);
+
+
+
 
 
 const monthlyPicker='<div class="manual-month-filter" style="display:flex;align-items:end;justify-content:flex-end;gap:12px;margin:0 0 16px;padding:12px 14px;background:#f4f8fc;border:1px solid #dce7f1;border-radius:12px"><div><label for="monthlyMonthPicker" style="display:block;font-weight:650;margin-bottom:6px">Luna afișată</label><input id="monthlyMonthPicker" data-month-picker type="month" style="min-width:190px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;background:white"></div></div>';
