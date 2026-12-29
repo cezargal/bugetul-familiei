@@ -791,8 +791,6 @@ function supplierKey(value){return supplierName(value).normalize('NFD').replace(
 html=html.replace(/function supplierName\(value\)\{[\s\S]*?\nfunction supplierKey\(value\)\{[\s\S]*?\n/,merchantAggregation+'\n');
 
 
-// Fallback de afisare: panoul Facturi si rate ramane vizibil si daca initializarea taburilor intarzie.
-html=html.replace('<section id="panel-bills" class="panel" hidden>','<section id="panel-bills" class="panel">');
 
 
 // Raport vizual: totaluri pe comerciant, cu toate platile individuale pastrate.
