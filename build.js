@@ -117,7 +117,6 @@ async function saveManualLedger(type,e){
 `;
 html=html.replace('function renderBills(){',manualCode+'\nwindow.__budgetDb = db;\nfunction renderBills(){');
 html=html.replace('function renderBills(){','function renderBills(){renderMerchantSummary();');
- renderMerchantSummary();',manualCode+'\nwindow.__budgetDb = db;\nfunction renderBills(){');
 html=html.replace("if(tab==='bills')renderBills();","if(tab==='bills')renderBills();if(tab==='incomes'||tab==='expenses')renderManualLedgers();");
 html=html.replace("renderSelects();renderAccounts();fillManualAccountOptions();renderTransactions();renderBills();","renderSelects();fillManualCategories();renderAccounts();fillManualAccountOptions();renderTransactions();renderBills();renderManualLedgers();");
 html=html.replace("document.addEventListener('DOMContentLoaded',()=>{","document.addEventListener('DOMContentLoaded',()=>{ $('manualIncomeForm')?.addEventListener('submit',e=>saveManualLedger('income',e));$('manualExpenseForm')?.addEventListener('submit',e=>saveManualLedger('expense',e));if($('manualIncomeDate'))$('manualIncomeDate').value=dateNow();if($('manualExpenseDate'))$('manualExpenseDate').value=dateNow();");
