@@ -1,4 +1,46 @@
 const fs=require('fs');const zlib=require('zlib');const path=require('path');const dir=path.join(__dirname,'.source-parts');const parts=fs.readdirSync(dir).filter(x=>x.startsWith('part-')&&x.endsWith('.txt')).sort();if(parts.length!==25)throw new Error('Sursa incompleta: '+parts.length+'/25');const compressed=Buffer.from(parts.map(x=>fs.readFileSync(path.join(dir,x),'utf8')).join(''),'base64');let html=zlib.gunzipSync(compressed).toString('utf8');
+
+const reconciliationPatch = String.raw`
+const reconciliationHelpers = `
+function reconciliationNorm(s){return String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+function reconciliationMatch(bank, accountId){
+ const bankText=reconciliationNorm(bank.description);
+ const bankTokens=bankText.split(' ').filter(x=>x.length>2&&!['plata','card','pos','tranzactie','transfer','incasare','procesare','borderou'].includes(x));
+ const used=new Set(transactions.filter(t=>t.matched_transaction_id).map(t=>t.matched_transaction_id));
+ const candidates=transactions.filter(t=>{
+  if(!t||t.source!=='manual'||t.matched_transaction_id||used.has(t.id)||t.transaction_type!==bank.type)return false;
+  if(t.account_id&&t.account_id!==accountId)return false;
+  const delta=Math.abs(new Date(String(t.transaction_date).slice(0,10)+'T12:00:00').getTime()-new Date(bank.date+'T12:00:00').getTime())/86400000;
+  if(delta>(bank.type==='income'?20:5))return false;
+  const amountDelta=Math.abs(Number(t.amount)-Number(bank.amount));
+  if(amountDelta>2.01)return false;
+  const manualText=reconciliationNorm(t.description+' '+(t.merchant||''));
+  const tokens=bankTokens.filter(w=>manualText.includes(w));
+  const clearSalary=bank.type==='income'&&/salariu|avans/.test(bankText)&&/salariu|avans/.test(manualText)&&amountDelta<0.01;
+  return tokens.length>0||clearSalary;
+ });
+ if(candidates.length!==1)return null;
+ const c=candidates[0];
+ const delta=Math.abs(Number(c.amount)-Number(bank.amount));
+ return {id:c.id,amount:Number(bank.amount),original:Number(c.amount),date:bank.date,delta};
+}
+`;
+const oldUnique = "function uniqueTransactions(rows=transactions){return [...new Map(rows.filter(t=>t?.id).map(t=>[t.id,t])).values()];}";
+const newUnique = "function uniqueTransactions(rows=transactions){return [...new Map(rows.filter(t=>t?.id&&!(t.source==='bank_import'&&t.matched_transaction_id)).map(t=>[t.id,t])).values()];}";
+if(!html.includes(oldUnique)) throw new Error('uniqueTransactions nu a fost găsită; nu public modificarea.');
+html=html.replace(oldUnique,newUnique);
+const oldMap = "const rows=selected.map(x=>({";
+if(!html.includes(oldMap)) throw new Error('Maparea tranzacțiilor din extras nu a fost găsită; nu public modificarea.');
+html=html.replace(oldMap,"const rows=selected.map(x=>{const match=reconciliationMatch(x,account.id);return ({");
+const oldEnd = "created_by:user.id,amount_status:'confirmed'\n }));";
+if(!html.includes(oldEnd)) throw new Error('Finalul mapării importului nu a fost găsit; nu public modificarea.');
+html=html.replace(oldEnd,"created_by:user.id,amount_status:'confirmed',matched_transaction_id:match?.id||null,notes:match?'Asociată automat cu înregistrarea manuală; suma exactă din extras.':''\n });});");
+const beforeInsert = "const {error}=await db.from('transactions').insert(chunk);";
+if(!html.includes(beforeInsert)) throw new Error('Inserarea importului nu a fost găsită; nu public modificarea.');
+html=html.replace(beforeInsert,"const {error}=await db.from('transactions').insert(chunk);");
+`;
+html=html.replace(marker,marker+"\n"+inject);
+
 const monthlyPicker='<div class="manual-month-filter" style="display:flex;align-items:end;justify-content:flex-end;gap:12px;margin:0 0 16px;padding:12px 14px;background:#f4f8fc;border:1px solid #dce7f1;border-radius:12px"><div><label for="monthlyMonthPicker" style="display:block;font-weight:650;margin-bottom:6px">Luna afișată</label><input id="monthlyMonthPicker" data-month-picker type="month" style="min-width:190px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;background:white"></div></div>';
 const monthlyStart='<section id="panel-monthly" class="panel" hidden>';
 if(!html.includes('id="monthlyMonthPicker"')&&html.includes(monthlyStart))html=html.replace(monthlyStart,monthlyStart+'\\n    '+monthlyPicker);
