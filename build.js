@@ -697,9 +697,9 @@ const monthlyOccurrencesBridgeV2 = String.raw`<style id="monthly-occurrences-bri
  const money=n=>new Intl.NumberFormat('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n||0))+' lei';
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let busy=false;
- function panel(){return $('panel-bills');}
+ function panel(){return $('panel-expenses');}
  function pickers(){const p=panel();return p?Array.from(p.querySelectorAll('input[type="month"]')):[];}
- function mainPicker(){return $('billMonthFilter')||pickers()[0]||null;}
+ function mainPicker(){return pickers()[0]||null;}
  function formMonth(){const p=panel();if(!p)return null;const labels=Array.from(p.querySelectorAll('label'));const label=labels.find(x=>/luna facturii/i.test(x.textContent||''));if(label){const id=label.htmlFor;if(id)return $(id);const wrap=label.parentElement;const input=wrap?.querySelector('input[type="month"]');if(input)return input;}return pickers()[1]||null;}
  function selectedMonth(){const v=mainPicker()?.value||new Date().toISOString().slice(0,7);return /^\d{4}-\d{2}$/.test(v)?v+'-01':new Date().toISOString().slice(0,7)+'-01';}
  function ensureCard(p){
