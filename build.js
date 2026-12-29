@@ -497,7 +497,7 @@ const bcrEditPatch = `
     btn.addEventListener('click',()=>{
      if(tr.querySelector('.bill-edit-inline'))return;
      const editor=document.createElement('div');editor.className='bill-edit-inline';
-     const nameInput=document.createElement('input');nameInput.type='text';nameInput.value=String(bill.name||'');nameInput.placeholder='Denumire cheltuială';nameInput.setAttribute('aria-label','Denumire cheltuială');nameInput.style.width='190px';
+     const nameWrap=document.createElement('label');nameWrap.className='bill-name-edit';nameWrap.textContent='Denumire';nameWrap.style.cssText='display:flex;flex-direction:column;gap:4px;min-width:190px;flex:1 1 190px;font-size:12px;font-weight:650;color:var(--text)';const nameInput=document.createElement('input');nameInput.type='text';nameInput.value=String(bill.name||'');nameInput.placeholder='Ex.: EON GAZ';nameInput.setAttribute('aria-label','Denumire cheltuială');nameInput.style.cssText='display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;min-width:180px!important;max-width:100%!important;box-sizing:border-box!important';nameWrap.appendChild(nameInput);
      const amountInput=document.createElement('input');amountInput.type='number';amountInput.min='0.01';amountInput.step='0.01';amountInput.value=Number(bill.amount||0).toFixed(2);amountInput.setAttribute('aria-label','Sumă lei');
      const dayInput=document.createElement('input');dayInput.type='date';dayInput.setAttribute('aria-label','Data scadenței');dayInput.style.width='155px';
      const monthPicker=panel.querySelector('input[type="month"]');
@@ -565,7 +565,7 @@ const bcrEditPatch = `
       }
      });
      cancel.addEventListener('click',()=>editor.remove());
-     editor.append(nameInput,amountInput,dayInput,save,cancel);actionCell.appendChild(editor);
+     editor.append(nameWrap,amountInput,dayInput,save,cancel);actionCell.appendChild(editor);
     });
     actionCell.appendChild(btn);
     if(!actionCell.querySelector('.bill-delete-occurrence-btn')){
