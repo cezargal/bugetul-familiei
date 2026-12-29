@@ -40,24 +40,29 @@ if(!html.includes('id="manual-month-picker-css"'))html=html.replace('</head>',ma
 
 const manualCode = `
 let manualLedgerMonth = dateNow().slice(0,7);
-function renderMerchantSummary(){
+async function renderMerchantSummary(){
  const host=$('merchant-summary-content');if(!host)return;
  const month=$('manualLedgerMonthExpense')?.value||manualLedgerMonth||dateNow().slice(0,7);
- const source=typeof uniqueTransactions==='function'?uniqueTransactions():(transactions||[]);
- const rows=source.filter(t=>t.transaction_type==='expense'&&String(t.transaction_date||'').slice(0,7)===month);
- const groups=new Map();
+ const dbx=window.__budgetDb||db;
+ if(!dbx||!household?.id){host.innerHTML='<p class="empty">Se așteaptă încărcarea bugetului familiei...</p>';return;}
+ host.innerHTML='<p class="empty">Se încarcă plățile...</p>';
+ const start=month+'-01';
+ const parts=month.split('-').map(Number);
+ const end=new Date(parts[0],parts[1],1).toISOString().slice(0,10);
+ const {data,error}=await dbx.from('transactions').select('id,account_id,transaction_type,amount,transaction_date,description,counterparty,source').eq('household_id',household.id).eq('transaction_type','expense').gte('transaction_date',start).lt('transaction_date',end).order('transaction_date',{ascending:false});
+ if(error){host.innerHTML='<p class="empty">Nu am putut încărca plățile: '+esc(error.message)+'</p>';return;}
+ const rows=data||[],groups=new Map();
  for(const t of rows){
-  const name=typeof supplierName==='function'?supplierName(t.description||t.counterparty||t.name||'Comerciant necunoscut'):(t.merchant||t.description||'Comerciant necunoscut');
-  const key=(typeof supplierKey==='function'?supplierKey(name):String(name).toLowerCase().trim());
+  const name=typeof supplierName==='function'?supplierName(t.description||t.counterparty||'Comerciant necunoscut'):(t.counterparty||t.description||'Comerciant necunoscut');
+  const key=typeof supplierKey==='function'?supplierKey(name):String(name).toLowerCase().trim();
   if(!groups.has(key))groups.set(key,{name,items:[],total:0});
   const g=groups.get(key);g.items.push(t);g.total+=Number(t.amount||0);
  }
  const list=[...groups.values()].sort((a,b)=>b.total-a.total);
  $('merchant-summary-total').textContent=money(list.reduce((n,g)=>n+g.total,0));
- $('merchant-summary-caption').textContent=list.length+' comercianți · '+rows.length+' plăți distincte · '+new Date(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1).toLocaleDateString('ro-RO',{month:'long',year:'numeric'});
- host.innerHTML=list.length?list.map(g=>'<details style="border-top:1px solid var(--line);padding:11px 2px"><summary style="display:flex;justify-content:space-between;gap:12px;cursor:pointer"><span><b>'+esc(g.name)+'</b><small style="display:block;color:var(--muted)">'+g.items.length+' plăți · apasă pentru detalii</small></span><b class="amount">'+money(g.total)+'</b></summary><div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Data</th><th>Descriere</th><th>Cont</th><th class="right">Sumă</th></tr></thead><tbody>'+g.items.sort((a,b)=>String(b.transaction_date||'').localeCompare(String(a.transaction_date||''))).map(t=>'<tr><td>'+esc(t.transaction_date||'—')+'</td><td>'+esc(t.description||t.counterparty||g.name)+'</td><td>'+esc((accounts||[]).find(a=>a.id===t.account_id)?.name||'—')+'</td><td class="amount">'+money(t.amount)+'</td></tr>').join('')+'</tbody></table></div></details>').join(''):'<p class="empty">Nu există cheltuieli înregistrate pentru această lună.</p>';
+ $('merchant-summary-caption').textContent=list.length+' comercianți · '+rows.length+' plăți distincte · '+new Date(parts[0],parts[1]-1,1).toLocaleDateString('ro-RO',{month:'long',year:'numeric'});
+ host.innerHTML=list.length?list.map(g=>'<details style="border-top:1px solid var(--line);padding:11px 2px"><summary style="display:flex;justify-content:space-between;gap:12px;cursor:pointer"><span><b>'+esc(g.name)+'</b><small style="display:block;color:var(--muted)">'+g.items.length+' plăți · apasă pentru detalii</small></span><b class="amount">'+money(g.total)+'</b></summary><div style="overflow-x:auto;margin-top:10px"><table><thead><tr><th>Data</th><th>Descriere</th><th>Cont</th><th class="right">Sumă</th></tr></thead><tbody>'+g.items.map(t=>'<tr><td>'+esc(t.transaction_date||'—')+'</td><td>'+esc(t.description||t.counterparty||g.name)+'</td><td>'+esc((accounts||[]).find(a=>a.id===t.account_id)?.name||'—')+'</td><td class="amount">'+money(t.amount)+'</td></tr>').join('')+'</tbody></table></div></details>').join(''):'<p class="empty">Nu există cheltuieli înregistrate pentru această lună.</p>';
 }
-
 function renderManualLedgers(){
  renderMerchantSummary();
  fillManualCategories();
@@ -218,7 +223,8 @@ document.addEventListener('DOMContentLoaded',()=>{
    const card=document.createElement('div');
    card.className='card';card.id='merchant-summary-card';card.style.margin='14px 0';
    card.innerHTML='<div class="section-summary"><div><h3>Cheltuieli grupate pe comerciant</h3><p class="subtle" id="merchant-summary-caption">Totaluri pentru luna selectată, cu plățile individuale păstrate.</p></div><strong id="merchant-summary-total">0 RON</strong></div><div id="merchant-summary-content"><p class="empty">Se încarcă plățile...</p></div>';
-   if(heading&&heading.parentElement)heading.parentElement.insertAdjacentElement('afterend',card);else billsPanel.prepend(card);
+   const first=billsPanel.firstElementChild;
+   if(first)first.insertAdjacentElement('afterend',card);else billsPanel.appendChild(card);
   }
   if(typeof renderMerchantSummary==='function')renderMerchantSummary();
  }
