@@ -7,7 +7,7 @@ const mapOpenOld = "const rows=selected.map(x=>({";
 const mapOpenNew = "const rows=selected.map(x=>{const match=reconciliationMatch(x,account.id);return ({";
 if(html.includes(mapOpenOld))html=html.replace(mapOpenOld,mapOpenNew);
 const mapEndOld = "created_by:user.id,amount_status:'confirmed'}));";
-const mapEndNew = "created_by:user.id,amount_status:'confirmed',matched_transaction_id:match?.id||null,original_amount:match?match.original:null,notes:match?'Asociată cu plata introdusă manual; suma exactă din extras.':''}));";
+const mapEndNew = "created_by:user.id,amount_status:'confirmed',matched_transaction_id:match?.id||null,original_amount:match?match.original:null,notes:match?'Asociată cu plata introdusă manual; suma exactă din extras.':''});});";
 if(html.includes(mapEndOld))html=html.replace(mapEndOld,mapEndNew);
 
 const reconcileAfterInsert = "for(const r of rows.slice(i,i+250)){if(r.matched_transaction_id){const {error:matchError}=await db.from('transactions').update({amount:r.amount,original_amount:r.original_amount,amount_status:'confirmed'}).eq('id',r.matched_transaction_id).eq('household_id',household.id);if(matchError){msg('Extrasul a fost importat, dar actualizarea sumei asociate a eșuat: '+matchError.message,true);await refresh();return;}}}imported+=confirmed;";
