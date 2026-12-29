@@ -43,7 +43,9 @@ let manualLedgerMonth = dateNow().slice(0,7);
 async function renderMerchantSummary(){
  try{
  const host=$('merchant-summary-content');if(!host)return;
- const month=$('manualLedgerMonthExpense')?.value||manualLedgerMonth||dateNow().slice(0,7);
+ const picker=$('merchantSummaryMonth');
+ if(picker){if(!picker.value)picker.value=dateNow().slice(0,7);picker.onchange=()=>renderMerchantSummary();}
+ const month=picker?.value||dateNow().slice(0,7);
  const dbx=window.__budgetDb||db;
  if(!dbx){host.innerHTML='<p class="empty">Conexiunea la baza de date nu este disponibilă.</p>';return;}
  host.innerHTML='<p class="empty">Se încarcă plățile...</p>';
@@ -227,7 +229,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(!document.getElementById('merchant-summary-card')){
    const card=document.createElement('div');
    card.className='card';card.id='merchant-summary-card';card.style.margin='14px 0';
-   card.innerHTML='<div class="section-summary"><div><h3>Cheltuieli grupate pe comerciant</h3><p class="subtle" id="merchant-summary-caption">Totaluri pentru luna selectată, cu plățile individuale păstrate.</p></div><strong id="merchant-summary-total">0 RON</strong></div><div id="merchant-summary-content"><p class="empty">Se încarcă plățile...</p></div>';
+   card.innerHTML='<div class="section-summary" style="align-items:center;gap:14px;flex-wrap:wrap"><div><h3>Cheltuieli grupate pe comerciant</h3><p class="subtle" id="merchant-summary-caption">Totaluri pentru luna selectată, cu plățile individuale păstrate.</p></div><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><label for="merchantSummaryMonth" style="font-size:13px;font-weight:600">Luna</label><input id="merchantSummaryMonth" type="month" style="width:auto;min-width:170px"><strong id="merchant-summary-total">0 RON</strong></div></div><div id="merchant-summary-content"><p class="empty">Se încarcă plățile...</p></div>';
    const first=billsPanel.firstElementChild;
    if(first)first.insertAdjacentElement('afterend',card);else billsPanel.appendChild(card);
   }
