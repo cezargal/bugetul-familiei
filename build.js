@@ -737,7 +737,7 @@ const monthlyOccurrencesBridgeV2 = String.raw`<style id="monthly-occurrences-bri
   const fm=formMonth();if(fm&&!fm.dataset.mov2Bound){fm.dataset.mov2Bound='1';fm.addEventListener('change',()=>{const mp=mainPicker();if(mp){mp.value=fm.value;load();}});}
   if(!p.hidden)load();
  }
- const start=()=>{init();const obs=new MutationObserver(()=>{const p=panel();if(p){const mp=mainPicker();if(mp&&!mp.dataset.mov2Bound){mp.dataset.mov2Bound='1';mp.addEventListener('change',()=>{syncMonth();load();});}if(!p.hidden&&!$('monthlyOccurrenceCardV2'))init();}});obs.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});};
+ const start=()=>{init();const obs=new MutationObserver(()=>{const p=panel();if(p){const mp=mainPicker();if(mp&&!mp.dataset.mov2Bound){mp.dataset.mov2Bound='1';mp.addEventListener('change',()=>{syncMonth();load();});mp.addEventListener('input',()=>{syncMonth();load();});}if(!p.hidden){if(!$('monthlyOccurrenceCardV2'))init();else if($('mov2Rows')?.textContent?.includes('Se încarcă'))load();}}});obs.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>`;
