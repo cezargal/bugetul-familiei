@@ -746,34 +746,34 @@ html=html.replace("seen.add(sig);row.selected=!row.duplicate;","row.match=!row.d
 html=html.replace(":'Pregătit')+'</td></tr>'",":(x.match?'<span class=\\\"pill green\\\">Asociere: '+esc(x.match.description)+' · suma din extras '+money(x.amount)+'</span>':'Pregătit'))+'</td></tr>'");
 
 // Centralizator comercianti: extrage numele comerciantului din formatele BCR/BT si cumuleaza tranzactiile distincte.
-const merchantAggregation = String.raw`
+const merchantAggregation = String`
 function merchantClean(value){
- let s=String(value||'').replace(/[·•|]/g,' ').replace(/\s+/g,' ').trim();
- s=s.replace(/^(?:RO|IE|CZ|DE|GB)\s+/i,'').replace(/^\d{4,}[A-Z0-9]*\s+/i,'');
- s=s.replace(/\s+(?:RO|RON)\s+\d{3,}.*$/i,'').replace(/\s+(?:BOTOSANI|SUCEAVA|BACAU|BUCURESTI|DUBLIN|BRNO|TALLINN)(?:\s+.*)?$/i,'');
- s=s.replace(/\s+(?:RRN|REF|TID|VALOARE TRANZACTIE|COMISION).*$/i,'').replace(/\s+/g,' ').trim();
+ let s=String(value||'').replace(/[·•|]/g,' ').replace(/\\s+/g,' ').trim();
+ s=s.replace(/^(?:RO|IE|CZ|DE|GB)\\s+/i,'').replace(/^\\d{4,}[A-Z0-9]*\\s+/i,'');
+ s=s.replace(/\\s+(?:RO|RON)\\s+\\d{3,}.*$/i,'').replace(/\\s+(?:BOTOSANI|SUCEAVA|BACAU|BUCURESTI|DUBLIN|BRNO|TALLINN)(?:\\s+.*)?$/i,'');
+ s=s.replace(/\\s+(?:RRN|REF|TID|VALOARE TRANZACTIE|COMISION).*$/i,'').replace(/\\s+/g,' ').trim();
  return s.replace(/^[^A-Za-zÀ-ž]+|[^A-Za-zÀ-ž0-9)]+$/g,'').trim()||'Comerciant necunoscut';
 }
 function supplierName(value){
  const raw=String(value||'').trim();
  let candidate='';
- const loc=raw.match(/Locatie:\s*(.+?)(?:\s*Data[_ ]Ora:|$)/i);
+ const loc=raw.match(/Locatie:\\s*(.+?)(?:\\s*Data[_ ]Ora:|$)/i);
  if(loc) candidate=loc[1];
  if(!candidate){
-  const pos=raw.match(/TID[: ]+[^ ]+\s+(.+?)(?:\s+RRN:|\s+REF:|\s+valoare tranzactie:|\s+comision tranzactie|$)/i);
-  if(pos) candidate=pos[1].replace(/^POS\s+\d{1,2}\/\d{1,2}\/\d{4}\s+/i,'');
+  const pos=raw.match(/TID[: ]+[^ ]+\\s+(.+?)(?:\\s+RRN:|\\s+REF:|\\s+valoare tranzactie:|\\s+comision tranzactie|$)/i);
+  if(pos) candidate=pos[1].replace(/^POS\\s+\\d{1,2}\\/\\d{1,2}\\/\\d{4}\\s+/i,'');
  }
  if(!candidate){
-  const val=raw.match(/(?:Plata la POS non-BT cu card VISA|Plata la POS)\s*[·-]?\s*(?:EPOS\s+)?(?:\d{1,2}\/\d{1,2}\/\d{4}\s+)?(?:\d+\s+)?TID[: ]+[^ ]+\s+(.+?)(?:\s+valoare tranzactie:|\s+RRN:|\s+REF:|$)/i);
+  const val=raw.match(/(?:Plata la POS non-BT cu card VISA|Plata la POS)\\s*[·-]?\\s*(?:EPOS\\s+)?(?:\\d{1,2}\\/\\d{1,2}\\/\\d{4}\\s+)?(?:\\d+\\s+)?TID[: ]+[^ ]+\\s+(.+?)(?:\\s+valoare tranzactie:|\\s+RRN:|\\s+REF:|$)/i);
   if(val) candidate=val[1];
  }
  if(!candidate){
-  const beneficiary=raw.match(/Beneficiar[: ]+(.+?)(?:;|,\s*RO\d{2}|\s+REF:|$)/i);
+  const beneficiary=raw.match(/Beneficiar[: ]+(.+?)(?:;|,\\s*RO\\d{2}|\\s+REF:|$)/i);
   if(beneficiary)candidate=beneficiary[1];
  }
- if(!candidate) candidate=raw.replace(/^(?:Google Pay,?\s*)?Tranzactie comerciant\s*-\s*/i,'').replace(/^(?:Plata la POS|Plata la POS non-BT cu card VISA)\s*[·-]?\s*/i,'');
+ if(!candidate) candidate=raw.replace(/^(?:Google Pay,?\\s*)?Tranzactie comerciant\\s*-\\s*/i,'').replace(/^(?:Plata la POS|Plata la POS non-BT cu card VISA)\\s*[·-]?\\s*/i,'');
  candidate=merchantClean(candidate);
- const n=candidate.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const n=candidate.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
  const aliases=[
   ['kaufland','Kaufland'],['carrefour','Carrefour'],['lidl','Lidl'],['penny','Penny'],['pepco','Pepco'],['sinsay','Sinsay'],['dedeman','Dedeman'],
   ['notino','Notino'],['dr max','Dr. Max'],['help net','Help Net'],['luci farm','Luci Farm'],['far galenus','Far Galenus'],['doris cake','Doris Cake'],
@@ -786,7 +786,7 @@ function supplierName(value){
  for(const [needle,label] of aliases)if(n.includes(needle))return label;
  return candidate;
 }
-function supplierKey(value){return supplierName(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+function supplierKey(value){return supplierName(value).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
 `;
 html=html.replace(/function supplierName\(value\)\{[\s\S]*?\nfunction supplierKey\(value\)\{[\s\S]*?\n/,merchantAggregation+'\n');
 
