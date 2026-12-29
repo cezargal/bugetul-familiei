@@ -626,7 +626,7 @@ const monthlyOccurrencesUI = `
   const {data:{user},error:userError}=await client.auth.getUser();if(userError||!user){body.innerHTML='<tr><td colspan="5">Sesiunea a expirat. Autentifică-te din nou.</td></tr>';return;}
   const {data:member,error:memberError}=await client.from('household_members').select('household_id').eq('user_id',user.id).limit(1).single();if(memberError||!member){body.innerHTML='<tr><td colspan="5">Nu am găsit bugetul familiei pentru acest cont.</td></tr>';return;}
   const {data:generated,error:generateError}=await client.rpc('ensure_bill_occurrences',{p_household_id:member.household_id,p_period_month:selected});if(generateError){body.innerHTML='<tr><td colspan="5">Nu am putut pregăti plățile lunii: '+esc(generateError.message)+'</td></tr>';return;}
-  const {data,error}=await client.from('bill_occurrences').select('id,recurring_bill_id,due_date,amount,status,paid_at,recurring_bills(name)').eq('period_month',selected).order('due_date');
+  const {data,error}=await client.from('bill_occurrences').select('id,recurring_bill_id,due_date,amount,status,paid_at,recurring_bills(name)').eq('period_month',selected).eq('is_deleted',false).order('due_date');
   if(error){body.innerHTML='<tr><td colspan="6">Eroare: '+esc(error.message)+'</td></tr>';return;}
   const rows=data||[],total=rows.reduce((s,r)=>s+Number(r.amount||0),0);
   document.getElementById('moTotal').textContent=rows.length+' plăți · Total '+money(total)+' · '+rows.filter(r=>r.status==='unpaid').length+' de achitat';
@@ -640,7 +640,7 @@ const monthlyOccurrencesUI = `
     const client=window.__budgetDb||window.db;
     const btn=tr.querySelector('.mo-delete');btn.disabled=true;btn.textContent='Se șterge…';
     try{
-     const result=await client.from('bill_occurrences').delete().eq('id',tr.dataset.id).eq('period_month',selected).select('id').maybeSingle();
+     const result=await client.from('bill_occurrences').update({is_deleted:true}).eq('id',tr.dataset.id).eq('period_month',selected).eq('is_deleted',false).select('id').maybeSingle();
      if(result.error)throw result.error;
      if(!result.data?.id)throw new Error('Înregistrarea nu a fost găsită sau nu ai permisiunea să o ștergi. Reîncarcă pagina și verifică dacă plata mai apare.');
      tr.remove();
