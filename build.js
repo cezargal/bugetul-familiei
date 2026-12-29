@@ -44,12 +44,14 @@ async function renderMerchantSummary(){
  const host=$('merchant-summary-content');if(!host)return;
  const month=$('manualLedgerMonthExpense')?.value||manualLedgerMonth||dateNow().slice(0,7);
  const dbx=window.__budgetDb||db;
- if(!dbx||!household?.id){host.innerHTML='<p class="empty">Se așteaptă încărcarea bugetului familiei...</p>';return;}
+ if(!dbx){host.innerHTML='<p class="empty">Conexiunea la baza de date nu este disponibilă.</p>';return;}
  host.innerHTML='<p class="empty">Se încarcă plățile...</p>';
  const start=month+'-01';
  const parts=month.split('-').map(Number);
  const end=new Date(parts[0],parts[1],1).toISOString().slice(0,10);
- const {data,error}=await dbx.from('transactions').select('id,account_id,transaction_type,amount,transaction_date,description,counterparty,source').eq('household_id',household.id).eq('transaction_type','expense').gte('transaction_date',start).lt('transaction_date',end).order('transaction_date',{ascending:false});
+ const auth=await dbx.auth.getUser();if(auth.error||!auth.data.user){host.innerHTML='<p class="empty">Autentificarea a expirat. Intră din nou în aplicație.</p>';return;}
+ const membership=await dbx.from('household_members').select('household_id').eq('user_id',auth.data.user.id).limit(1).single();if(membership.error||!membership.data){host.innerHTML='<p class="empty">Nu am găsit bugetul asociat contului: '+esc(membership.error?.message||'membru inexistent')+'</p>';return;}
+ const {data,error}=await dbx.from('transactions').select('id,account_id,transaction_type,amount,transaction_date,description,counterparty,source').eq('household_id',membership.data.household_id).eq('transaction_type','expense').gte('transaction_date',start).lt('transaction_date',end).order('transaction_date',{ascending:false});
  if(error){host.innerHTML='<p class="empty">Nu am putut încărca plățile: '+esc(error.message)+'</p>';return;}
  const rows=data||[],groups=new Map();
  for(const t of rows){
