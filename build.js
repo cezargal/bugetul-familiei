@@ -750,7 +750,7 @@ const merchantAggregation = String`
 function merchantClean(value){
  let s=String(value||'').replace(/[·•|]/g,' ').replace(/\\s+/g,' ').trim();
  s=s.replace(/^(?:RO|IE|CZ|DE|GB)\\s+/i,'').replace(/^\\d{4,}[A-Z0-9]*\\s+/i,'');
- s=s.replace(/\\s+(?:RO|RON)\\s+\\d{3,}.*$/i,'').replace(/\\s+(?:BOTOSANI|SUCEAVA|BACAU|BUCURESTI|DUBLIN|BRNO|TALLINN)(?:\\s+.*)?$/i,'');
+ s=s.replace(/\\s+(?:RO|RON)\\s+\\d{3,}.*$/i,'').replace(/\\s+(?:BOTOSANI|SUCEAVA|BACAU|BUCURESTI|DUBLIN|BRNO|TALLINN)\\d*\\s*.*$/i,'').replace(/\\s+[A-Z]{2,5}\\d{2,}[A-Z0-9]*\\s+[A-Z]{2,}\\s*$/i,'').replace(/\\s+\\d{3,}\\s+[A-Z]{2,}\\s*$/i,'');
  s=s.replace(/\\s+(?:RRN|REF|TID|VALOARE TRANZACTIE|COMISION).*$/i,'').replace(/\\s+/g,' ').trim();
  return s.replace(/^[^A-Za-zÀ-ž]+|[^A-Za-zÀ-ž0-9)]+$/g,'').trim()||'Comerciant necunoscut';
 }
@@ -775,7 +775,7 @@ function supplierName(value){
  candidate=merchantClean(candidate);
  const n=candidate.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
  const aliases=[
-  ['kaufland','Kaufland'],['carrefour','Carrefour'],['lidl','Lidl'],['penny','Penny'],['pepco','Pepco'],['sinsay','Sinsay'],['dedeman','Dedeman'],
+  ['kaufland','Kaufland'],['kvl','Kaufland'],['carrefour','Carrefour'],['lidl','Lidl'],['penny','Penny'],['pepco','Pepco'],['sinsay','Sinsay'],['dedeman','Dedeman'],
   ['notino','Notino'],['dr max','Dr. Max'],['help net','Help Net'],['luci farm','Luci Farm'],['far galenus','Far Galenus'],['doris cake','Doris Cake'],
   ['spartan','Spartan'],['burger king','Burger King'],['bolt','Bolt'],['google play','Google Play'],['google','Google'],['revolut','Revolut'],
   ['rci leasing','Leasing Auto'],['mobilize','Leasing Auto'],['leasing auto','Leasing Auto'],['eon','E.ON'],['nova apaserv','Nova Apaserv'],
