@@ -214,6 +214,13 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(billsPanel){
   const heading=billsPanel.querySelector('h2,h3');
   if(heading && /Facturi|rate/i.test(heading.textContent))heading.textContent='Cheltuieli';
+  if(!document.getElementById('merchant-summary-card')){
+   const card=document.createElement('div');
+   card.className='card';card.id='merchant-summary-card';card.style.margin='14px 0';
+   card.innerHTML='<div class="section-summary"><div><h3>Cheltuieli grupate pe comerciant</h3><p class="subtle" id="merchant-summary-caption">Totaluri pentru luna selectată, cu plățile individuale păstrate.</p></div><strong id="merchant-summary-total">0 RON</strong></div><div id="merchant-summary-content"><p class="empty">Se încarcă plățile...</p></div>';
+   if(heading&&heading.parentElement)heading.parentElement.insertAdjacentElement('afterend',card);else billsPanel.prepend(card);
+  }
+  if(typeof renderMerchantSummary==='function')renderMerchantSummary();
  }
 });
 </script>`;
