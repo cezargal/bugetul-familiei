@@ -854,11 +854,28 @@ function mountGmailInvoicesCard(){
  if(!card){
   card=document.createElement('section');card.id='gmailInvoicesCard';card.className='card';
   card.style.cssText='margin:12px 0;padding:16px;border:1px solid #cbdcf0;border-radius:14px;background:linear-gradient(135deg,#f4f8fd,#fff)';
-  card.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap"><div style="flex:1;min-width:220px"><h3 style="margin:0 0 5px;color:#123b66">Import automat facturi – Gmail</h3><p id="gmailInvoicesStatus" style="margin:0;color:#526579;font-size:13px">Conectează Gmail pentru preluarea facturilor E.ON: Vlădeni – energie, Botoșani – energie și Botoșani – gaze.</p></div><button id="gmailConnectButton" type="button" style="background:#123b66;color:white;border:0;border-radius:10px;padding:12px 16px;font-weight:700;cursor:pointer">Conectează Gmail</button></div><div style="margin-top:10px;color:#6b7280;font-size:12px">Cont propus: galatanucezar@gmail.com · Importul nu marchează automat facturile ca plătite.</div>';
+  card.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap"><div style="flex:1;min-width:220px"><h3 style="margin:0 0 5px;color:#123b66">Import automat facturi – Gmail</h3><p id="gmailInvoicesStatus" style="margin:0;color:#526579;font-size:13px">Gmail conectat. Apasă Sincronizează acum pentru a căuta facturile E.ON.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="gmailSyncButton" type="button" style="background:#123b66;color:white;border:0;border-radius:10px;padding:12px 16px;font-weight:700;cursor:pointer">Sincronizează acum</button><button id="gmailConnectButton" type="button" style="background:#eef3f8;color:#123b66;border:0;border-radius:10px;padding:12px 16px;font-weight:700;cursor:pointer">Reconectează Gmail</button></div></div><div style="margin-top:10px;color:#6b7280;font-size:12px">Cont: galatanucezar@gmail.com · Facturile importate rămân neachitate până la confirmarea plății.</div>';
   panel.insertBefore(card,panel.firstChild);
  }
  const btn=document.getElementById('gmailConnectButton');
  if(btn&&!btn.dataset.bound){btn.dataset.bound='1';btn.addEventListener('click',connectGmailInvoices);}
+ const syncBtn=document.getElementById('gmailSyncButton');if(syncBtn&&!syncBtn.dataset.bound){syncBtn.dataset.bound='1';syncBtn.addEventListener('click',syncGmailInvoices);}
+}
+async function syncGmailInvoices(){
+ const btn=document.getElementById('gmailSyncButton'),status=document.getElementById('gmailInvoicesStatus');
+ const client=(typeof db!=='undefined')?db:window.db;
+ if(!client){if(status)status.textContent='Conexiunea aplicației nu este disponibilă.';return;}
+ if(btn){btn.disabled=true;btn.textContent='Se sincronizează…';}
+ try{
+  const {data:{user},error:userError}=await client.auth.getUser();if(userError||!user)throw new Error('Sesiunea a expirat. Autentifică-te din nou.');
+  const {data:members,error:memberError}=await client.from('household_members').select('household_id').eq('user_id',user.id).limit(1);if(memberError)throw memberError;
+  const householdId=members&&members[0]&&members[0].household_id;if(!householdId)throw new Error('Nu am găsit bugetul familiei.');
+  const {data,error}=await client.functions.invoke('gmail-invoice-sync',{body:{household_id:householdId}});
+  if(error)throw error;if(!data||!data.success)throw new Error(data&&data.error?data.error:'Sincronizarea nu a reușit.');
+  if(status)status.textContent='Gata: '+data.imported+' facturi noi, '+data.duplicates+' deja existente, '+data.without_pdf+' fără PDF descărcat. Mesaje verificate: '+data.scanned+'.';
+  if(typeof refresh==='function')await refresh();
+ }catch(e){if(status)status.textContent='Eroare la sincronizare: '+(e&&e.message?e.message:'eroare necunoscută');}
+ finally{if(btn){btn.disabled=false;btn.textContent='Sincronizează din nou';}}
 }
 async function connectGmailInvoices(){
  const btn=document.getElementById('gmailConnectButton'),status=document.getElementById('gmailInvoicesStatus');
